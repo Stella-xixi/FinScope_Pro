@@ -18,6 +18,7 @@ import {
   buildFinScope ProSystemPrompt,
   buildFinScope ProTaskPrompt,
   ensureClaudeSkillsForProject,
+  readFinScope ProManifest,
 } from '@/lib/services/claude-skills';
 import {
   markUserRequestAsRunning,
@@ -725,13 +726,14 @@ export async function executeClaude(
     publishStatus('ready', 'Project verified. Starting AI...');
 
     const availableSkills = await ensureClaudeSkillsForProject(absoluteProjectPath);
+    const quantManifest = await readFinScope ProManifest(absoluteProjectPath);
 
     // Start Claude Agent SDK query
     console.log(`[ClaudeService] 🤖 Querying Claude Agent SDK...`);
     console.log(`[ClaudeService] 📁 Working Directory: ${absoluteProjectPath}`);
     console.log(`[ClaudeService] 🧩 Skills: ${availableSkills.join(', ') || 'none'}`);
     const response = query({
-      prompt: buildFinScope ProTaskPrompt(instruction, absoluteProjectPath),
+      prompt: buildFinScope ProTaskPrompt(instruction, absoluteProjectPath, quantManifest),
       options: {
         cwd: absoluteProjectPath,
         additionalDirectories: [absoluteProjectPath],
