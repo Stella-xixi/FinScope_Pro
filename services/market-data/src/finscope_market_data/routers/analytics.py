@@ -3,7 +3,7 @@ from __future__ import annotations
 from fastapi import APIRouter, HTTPException
 
 from finscope_market_data.clickhouse import ClickHouseError
-from finscope_market_data.database import DatabaseError
+from finscope_market_data.database_core import DatabaseError
 from finscope_market_data.models import (
     ClickHouseHealthResponse,
     ClickHouseSyncRequest,

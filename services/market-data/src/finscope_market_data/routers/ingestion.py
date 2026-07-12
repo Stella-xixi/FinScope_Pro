@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from fastapi import APIRouter, HTTPException, Query
 
-from finscope_market_data.database import DatabaseError
+from finscope_market_data.database_core import DatabaseError
 from finscope_market_data.models import (
     IngestionJobControlRequest,
     IngestionJobControlResponse,
