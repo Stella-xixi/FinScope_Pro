@@ -3,7 +3,8 @@ import SkillsManagementClient from './SkillsManagementClient';
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'Skills 管理 · FinScope Pro',
+  title: 'Skills Market · FinScope Pro',
+  description: '发现、理解并治理 FinScope Pro 的研究技能与工作流能力。',
 };
 
 export default async function SkillsManagementPage() {
