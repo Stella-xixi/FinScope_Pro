@@ -22,44 +22,37 @@ jobs:
       PROJECTS_DIR: ./tmp/e2e-projects
       QUANTPILOT_EVAL_MODE: e2e
       QUANTPILOT_EVAL_TRIGGER: nightly
-      MOAGENT_MAX_TURNS: '32'
+      MOAGENT_MAX_TURNS: '3'
       MOAGENT_TIMEOUT_MS: '900000'
       MOAGENT_BUILD_REVISION: ${{ github.sha }}
-      MOAGENT_E2E_MAX_TURNS_PER_CASE: '20'
-      MOAGENT_E2E_MAX_CACHE_MISS_INPUT_TOKENS_PER_CASE: '120000'
+      MOAGENT_E2E_MAX_TURNS_PER_CASE: '12'
+      MOAGENT_E2E_MAX_CACHE_MISS_INPUT_TOKENS_PER_CASE: '84000'
       MOAGENT_E2E_MAX_UNEXPECTED_TOOL_FAILURES: '0'
 
     steps:
-      - name: Check evaluation secret
-        id: enabled
-        shell: bash
-        run: |
-          if [ -n "$DEEPSEEK_API_KEY" ]; then
-            echo "run=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "run=false" >> "$GITHUB_OUTPUT"
-            echo "DEEPSEEK_API_KEY is not configured; nightly E2E is skipped."
-          fi
-
       - name: Checkout
-        if: steps.enabled.outputs.run == 'true'
         uses: actions/checkout@v4
 
+      - name: Require evaluation secret
+        shell: bash
+        run: |
+          if [ -z "$DEEPSEEK_API_KEY" ]; then
+            echo "::error::DEEPSEEK_API_KEY is required; nightly E2E cannot be skipped."
+            exit 1
+          fi
+
       - name: Setup Node
-        if: steps.enabled.outputs.run == 'true'
         uses: actions/setup-node@v4
         with:
           node-version: '24'
           cache: npm
 
       - name: Setup uv
-        if: steps.enabled.outputs.run == 'true'
         uses: astral-sh/setup-uv@v5
         with:
           enable-cache: true
 
       - name: Install dependencies
-        if: steps.enabled.outputs.run == 'true'
         run: |
           npm ci
           npx playwright install --with-deps chromium
@@ -67,7 +60,6 @@ jobs:
           npm run prisma:generate
 
       - name: Start data infrastructure
-        if: steps.enabled.outputs.run == 'true'
         run: |
           docker compose up -d --wait timescaledb redis
           npm run db:init
@@ -82,21 +74,17 @@ jobs:
           tail -100 tmp/eval-market.log
           exit 1
 
+      - name: Run repair and crash controls
+        run: node scripts/checks/check-quant-e2e-suite.js --run-runtime-controls
+
       - name: Run real DeepSeek regression suite
-        if: steps.enabled.outputs.run == 'true'
-        run: >-
-          npm run benchmark:quant:e2e --
-          --case stock-diagnosis-citic-no-false-clarification
-          --case stock-fundamental-maotai
-          --case asset-comparison-bluechips
-          --concurrency 1
+        run: npm run benchmark:quant:e2e -- --concurrency 1
 
       - name: Enforce E2E gate
-        if: steps.enabled.outputs.run == 'true'
         run: npm run eval:ci:e2e -- --min-pass-rate 100 --min-average-score 90
 
       - name: Upload evaluation evidence
-        if: always() && steps.enabled.outputs.run == 'true'
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: deepseek-e2e-evidence-${{ github.run_id }}
@@ -108,5 +96,5 @@ jobs:
             tmp/eval-market.log
 
       - name: Stop infrastructure
-        if: always() && steps.enabled.outputs.run == 'true'
+        if: always()
         run: docker compose down -v
