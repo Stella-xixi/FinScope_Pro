@@ -24,7 +24,7 @@ const report = {
   projectId: 'validation-repair-smoke',
   status: 'failed',
   passed: false,
-  reportPath: '.quantpilot/validation.json',
+  reportPath: '.data-agent/validation.json',
   createdAt: '2026-05-25T00:00:00.000Z',
   updatedAt: '2026-05-25T00:00:01.000Z',
   checks: [
@@ -59,7 +59,7 @@ const instruction = buildQuantValidationRepairInstruction(report, {
 const writableGlobs = quantValidationRepairWritableGlobs(report);
 
 assertCondition(plan.status === 'needed', 'repair plan 状态应为 needed。', failures);
-assertCondition(plan.repairPlanPath === '.quantpilot/validation-repair-plan.json', 'repair plan 路径不正确。', failures);
+assertCondition(plan.repairPlanPath === '.data-agent/validation-repair-plan.json', 'repair plan 路径不正确。', failures);
 assertCondition(plan.steps.length === 3, `repair plan 应包含 3 个步骤，实际为 ${plan.steps.length}。`, failures);
 assertCondition(plan.steps[0]?.checkId === 'artifact_policy', '第一个失败项应保留 artifact_policy。', failures);
 assertCondition(
@@ -88,7 +88,7 @@ assertCondition(
   failures
 );
 assertCondition(
-  instruction.includes('.quantpilot/validation-repair-plan.json'),
+  instruction.includes('.data-agent/validation-repair-plan.json'),
   '修复提示词应包含结构化修复计划路径。',
   failures
 );
@@ -97,7 +97,7 @@ assertCondition(instruction.includes('金融图表'), '修复提示词应包含�
 assertCondition(instruction.includes('真实数据形态检查'), '修复提示词应覆盖真实数据形态失败。', failures);
 assertCondition(instruction.includes('失败 ID：artifact_policy、chart_presence、final_data_file'), '修复提示词应固定本轮失败 ID。', failures);
 assertCondition(instruction.includes('定向读取'), '修复提示词应要求按失败指针定向读取。', failures);
-assertCondition(instruction.includes('整个 `.quantpilot/**`'), '修复提示词应保持平台目录只读。', failures);
+assertCondition(instruction.includes('整个 `.data-agent/**`'), '修复提示词应保持平台目录只读。', failures);
 assertCondition(instruction.includes('构建、预览与自动验证由 FinScope Pro 平台统一执行'), '修复提示词应把 build/preview/validation 交给平台。', failures);
 assertCondition(instruction.includes('submit_result'), '修复提示词应要求提交候选结果。', failures);
 assertCondition(!instruction.includes('npm run build'), '修复提示词不得要求 MoAgent 运行 build。', failures);
