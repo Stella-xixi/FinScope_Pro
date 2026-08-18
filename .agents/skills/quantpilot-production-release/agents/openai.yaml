@@ -1,0 +1,4 @@
+interface:
+  display_name: "FinScope Pro Production Release"
+  short_description: "Safely release FinScope Pro without routine full data sync"
+  default_prompt: "Use $quantpilot-production-release to plan and execute a safe feature-focused production release."
