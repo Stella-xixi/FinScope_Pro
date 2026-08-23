@@ -1,0 +1,6 @@
+Environment variables loaded from .env
+Error: Schema engine exited. Error: Command failed with EPERM: D:\agent\quant804\node_modules\@prisma\engines\schema-engine-windows.exe cli --datasource <REDACTED> can-connect-to-database
+spawn EPERM
+
+❌ Failed to launch dev server
+prisma migrate deploy exited with code 1

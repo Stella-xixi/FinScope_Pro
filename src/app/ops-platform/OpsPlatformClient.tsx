@@ -1,8 +1,10 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, type CSSProperties } from "react";
+import Link from "next/link";
 import {
   Activity,
+  ArrowLeft,
   ArrowRight,
   Boxes,
   CheckCircle2,
@@ -23,8 +25,7 @@ import {
   Sparkles,
   Wrench,
 } from "lucide-react";
-import { PageHeader } from "@/components/layout/PageHeader";
-import { SubNav, subNavPanelId, subNavTabId, type SubNavItem } from "@/components/layout/SubNav";
+import { subNavPanelId, subNavTabId, type SubNavItem } from "@/components/layout/SubNav";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -91,6 +92,35 @@ const VIEW_ITEMS: SubNavItem[] = [
   { id: "logs", label: "运行日志", icon: <ScrollText className="h-4 w-4" /> },
 ];
 
+const OPS_VIEW_META: Record<OpsView, { english: string; description: string }> = {
+  overview: { english: "OPERATIONS OVERVIEW", description: "汇总核心服务、执行池、工作空间与生成链路，快速识别真正影响运行的风险。" },
+  services: { english: "SERVICE GOVERNANCE", description: "管理服务目录、依赖关系、运行底座与基础环境巡检。" },
+  workspaces: { english: "WORKSPACE FLEET", description: "按交付质量和健康状态治理工作空间，聚焦当前活跃项目。" },
+  trace: { english: "GENERATION TRACE", description: "从请求到产物追踪完整生成链路，定位失败阶段与修复动作。" },
+  logs: { english: "RUNTIME LOGS", description: "聚合运行日志与故障现场，统一筛选时间、级别与组件来源。" },
+};
+
+const OPS_THEME = {
+  "--background": "198 27% 9%",
+  "--foreground": "200 14% 94%",
+  "--card": "198 23% 14%",
+  "--card-foreground": "200 14% 95%",
+  "--popover": "198 24% 12%",
+  "--popover-foreground": "200 14% 95%",
+  "--primary": "37 58% 59%",
+  "--primary-foreground": "34 30% 10%",
+  "--secondary": "198 16% 20%",
+  "--secondary-foreground": "200 14% 94%",
+  "--muted": "198 14% 20%",
+  "--muted-foreground": "200 9% 68%",
+  "--accent": "190 58% 42%",
+  "--accent-foreground": "190 50% 94%",
+  "--border": "36 25% 36%",
+  "--input": "36 22% 32%",
+  "--ring": "37 58% 59%",
+  "--shadow-color": "200 42% 3%",
+} as CSSProperties;
+
 function isOpsView(value: string | null): value is OpsView {
   return VIEW_ITEMS.some((item) => item.id === value);
 }
@@ -113,7 +143,7 @@ function profileIcon(id: string) {
 
 function RiskItem({ check }: { check: OpsCheck }) {
   return (
-    <article className="rounded-xl border border-border/60 bg-card p-4">
+    <article className="rounded-xl border border-[#3a4a53] bg-[#202d33] p-4 transition-colors hover:border-[#8f6a3d]">
       <div className="flex items-start gap-3">
         <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-muted"><OpsStatusIcon status={check.status} /></span>
         <div className="min-w-0 flex-1">
@@ -129,7 +159,7 @@ function RiskItem({ check }: { check: OpsCheck }) {
 
 function ProfileCard({ profile }: { profile: OpsPlatformDashboard["healthProfiles"][number] }) {
   return (
-    <article className="rounded-xl border border-border/60 bg-card/90 p-5 shadow-[0_18px_42px_-34px_hsl(var(--shadow-color)/0.55)]">
+    <article className="rounded-xl border border-[#3a4a53] bg-[#202d33] p-5 shadow-[0_18px_42px_-34px_rgba(0,0,0,.75)]">
       <div className="flex items-start justify-between gap-4">
         <div className="flex min-w-0 items-start gap-3">
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">{profileIcon(profile.id)}</span>
@@ -153,7 +183,7 @@ function ProfileCard({ profile }: { profile: OpsPlatformDashboard["healthProfile
 function WorkspaceSignal({ project, onOpenWorkspaces }: { project: WorkspaceHealthItem; onOpenWorkspaces: () => void }) {
   return (
     <button type="button" onClick={onOpenWorkspaces} className="group flex w-full items-center gap-3 rounded-lg px-3 py-3 text-left transition-colors hover:bg-muted/50">
-      <span className={cn("flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-4 border-muted text-xs font-black tabular-nums", project.health.score >= 80 ? "text-emerald-500" : project.health.score >= 60 ? "text-amber-500" : "text-red-500")}>{project.health.score}</span>
+      <span className={cn("flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-4 border-muted text-xs font-black tabular-nums", project.health.score >= 80 ? "text-cyan-300" : project.health.score >= 60 ? "text-amber-400" : "text-violet-300")}>{project.health.score}</span>
       <div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold text-foreground">{project.name}</p><p className="mt-0.5 truncate text-xs text-muted-foreground">{project.deliverySegment.label} · {project.health.summary}</p></div>
       <ArrowRight className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary" />
     </button>
@@ -181,29 +211,43 @@ function OverviewView({
   const posture = blocking > 0 ? "存在阻断" : attention.length > 0 ? "可运行，需关注" : "运行稳定";
 
   return (
-    <div className="space-y-8">
-      <section className="relative overflow-hidden rounded-2xl border border-primary/20 bg-[radial-gradient(circle_at_top_right,hsl(var(--primary)/0.16),transparent_40%),linear-gradient(135deg,hsl(var(--card)),hsl(var(--muted)/0.5))] p-5 shadow-[0_30px_70px_-52px_hsl(var(--primary)/0.5)] sm:p-7">
-        <div className="absolute -right-12 -top-16 h-48 w-48 rounded-full border border-primary/15" />
-        <div className="relative flex flex-col gap-7 xl:flex-row xl:items-center xl:justify-between">
-          <div className="max-w-3xl">
-            <div className="flex flex-wrap items-center gap-2"><Badge variant="outline" className="border-primary/25 bg-primary/10 text-primary">OPERATIONS COMMAND</Badge><OpsStatusBadge status={ops.summary.status} label={posture} /></div>
-            <h2 className="mt-4 text-2xl font-black tracking-tight text-foreground sm:text-3xl">系统当前可以运行，风险边界清晰可见</h2>
-            <p className="mt-3 max-w-2xl text-sm leading-7 text-muted-foreground">统一判断核心服务、工作空间交付、策略准备度与生成链路。先处理阻断，再处理降级和历史工作空间，不让噪声掩盖真正故障。</p>
-            <div className="mt-5 flex flex-wrap gap-2"><Button onClick={() => onViewChange(attention.length ? "services" : "workspaces")}>{attention.length ? "处理运行风险" : "查看工作空间"}<ArrowRight className="h-4 w-4" /></Button><Button variant="outline" onClick={() => onViewChange("trace")}>查看生成链路</Button></div>
+    <div className="space-y-8 text-[#edf0f2]">
+      <section className="overflow-hidden rounded-[24px] border border-[#35454e] bg-[#172329] shadow-[0_24px_60px_-46px_rgba(0,0,0,.75)]">
+        <div className="grid xl:grid-cols-[250px_minmax(0,.9fr)_minmax(420px,1.1fr)]">
+          <div className="flex flex-col items-center justify-center border-b border-[#35454e] bg-[#131e23] p-7 xl:border-b-0 xl:border-r">
+            <div className="relative flex h-36 w-36 items-center justify-center rounded-full" style={{ background: `conic-gradient(#67e8f9 ${ops.summary.score * 3.6}deg,#303d44 0deg)` }}>
+              <div className="flex h-[116px] w-[116px] flex-col items-center justify-center rounded-full border border-[#3a4a53] bg-[#172329]"><strong className="text-4xl font-semibold tabular-nums text-cyan-300">{ops.summary.score}</strong><span className="mt-1 text-[10px] tracking-[.16em] text-slate-500">HEALTH SCORE</span></div>
+            </div>
+            <div className="mt-5"><OpsStatusBadge status={ops.summary.status} label={posture} /></div>
+            <p className="mt-3 text-center text-xs leading-5 text-slate-400">{ops.summary.ok} 项正常 · {attention.length} 项待处理</p>
           </div>
-          <div className="grid min-w-0 gap-3 sm:grid-cols-3 xl:min-w-[460px]">
-            <div className="rounded-xl border border-border/60 bg-background/70 p-4 backdrop-blur"><p className="text-xs text-muted-foreground">综合健康</p><p className="mt-2 text-4xl font-black tabular-nums text-foreground">{ops.summary.score}</p><p className="mt-1 text-[11px] text-muted-foreground">{ops.summary.ok} 项正常</p></div>
-            <div className="rounded-xl border border-border/60 bg-background/70 p-4 backdrop-blur"><p className="text-xs text-muted-foreground">当前风险</p><p className={cn("mt-2 text-4xl font-black tabular-nums", blocking ? "text-red-500" : attention.length ? "text-amber-500" : "text-emerald-500")}>{attention.length}</p><p className="mt-1 text-[11px] text-muted-foreground">{blocking} 阻断 · {attention.length - blocking} 关注</p></div>
-            <div className="rounded-xl border border-border/60 bg-background/70 p-4 backdrop-blur"><p className="text-xs text-muted-foreground">活跃交付分</p><p className="mt-2 text-4xl font-black tabular-nums text-foreground">{delivery.activeAverageScore}</p><p className="mt-1 text-[11px] text-muted-foreground">{delivery.activeTotal} 个项目</p></div>
+
+          <div className="relative border-b border-[#35454e] p-6 sm:p-8 xl:border-b-0 xl:border-r">
+            <span className="absolute left-0 top-9 h-16 w-1 rounded-r-full bg-[#b88942]" />
+            <p className="text-[10px] font-bold tracking-[.18em] text-[#d6a85f]">OPERATIONS COMMAND</p>
+            <h2 className="mt-4 text-2xl font-semibold leading-tight text-[#f4f6f7] sm:text-3xl">运行态势，一屏完成判断</h2>
+            <p className="mt-4 max-w-xl text-sm leading-7 text-slate-400">核心服务、交付质量、生成链路和日志现场统一归并。当前优先处理 {blocking} 个阻断项，再跟进 {attention.length - blocking} 个关注项。</p>
+            <div className="mt-6 flex flex-wrap gap-2"><Button onClick={() => onViewChange(attention.length ? "services" : "workspaces")} className="bg-[#d39a45] text-[#21180d] hover:bg-[#e0aa59]">{attention.length ? "进入风险队列" : "查看工作空间"}<ArrowRight className="h-4 w-4" /></Button><Button variant="outline" onClick={() => onViewChange("trace")} className="border-[#5a646a] bg-[#30383d] text-slate-100 hover:bg-[#3a444a]">追踪生成链路</Button></div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-px bg-[#35454e]">
+            {[
+              { label: "启用服务", value: `${ops.serviceCatalogValidation.enabledCount}/${ops.serviceCatalogValidation.serviceCount}`, helper: `${activeEdges} 条活动依赖`, icon: ServerCog, tone: "text-cyan-300" },
+              { label: "待处理空间", value: delivery.atRisk + delivery.needsRepair, helper: `${delivery.showcase} 个可直接演示`, icon: Boxes, tone: "text-amber-300" },
+              { label: "链路阻断", value: trace.summary.failed, helper: `${trace.summary.running} 个运行中`, icon: GitBranch, tone: "text-violet-300" },
+              { label: "可读日志源", value: `${readableLogs}/${ops.logSources.length}`, helper: "自动降级到本地文件", icon: ScrollText, tone: "text-blue-300" },
+            ].map((item, index) => <button key={item.label} type="button" onClick={() => onViewChange(index === 0 ? "services" : index === 1 ? "workspaces" : index === 2 ? "trace" : "logs")} className="group bg-[#202d33] p-5 text-left transition-colors hover:bg-[#26363d] sm:p-6"><div className="flex items-center justify-between"><span className="text-xs text-slate-400">0{index + 1} · {item.label}</span><item.icon className={cn("h-4 w-4", item.tone)} /></div><strong className={cn("mt-4 block text-3xl font-semibold tabular-nums", item.tone)}>{item.value}</strong><span className="mt-2 block text-[11px] text-slate-500">{item.helper}</span></button>)}
           </div>
         </div>
-      </section>
 
-      <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <OpsMetricCard icon={<ServerCog className="h-4 w-4" />} label="启用服务" value={`${ops.serviceCatalogValidation.enabledCount}/${ops.serviceCatalogValidation.serviceCount}`} helper={`${ops.serviceCatalogValidation.requiredCount} 个核心依赖 · ${activeEdges} 条活动依赖`} tone={ops.serviceCatalogValidation.ok ? "emerald" : "red"} />
-        <OpsMetricCard icon={<Boxes className="h-4 w-4" />} label="待处理工作空间" value={delivery.atRisk + delivery.needsRepair} helper={`${delivery.showcase} 个可直接演示 · ${delivery.archiveCandidates} 个归档候选`} tone={delivery.needsRepair ? "red" : delivery.atRisk ? "amber" : "emerald"} />
-        <OpsMetricCard icon={<GitBranch className="h-4 w-4" />} label="链路阻断" value={trace.summary.failed} helper={`${trace.summary.running} 个运行中 · 24h ${trace.summary.eventsLast24h} 个事件`} tone={trace.summary.failed ? "red" : "blue"} />
-        <OpsMetricCard icon={<ScrollText className="h-4 w-4" />} label="可读日志源" value={`${readableLogs}/${ops.logSources.length}`} helper="Loki 不可用时自动使用本地文件" tone={readableLogs ? "emerald" : "red"} />
+        <div className="grid border-t border-[#35454e] bg-[#131e23] sm:grid-cols-4">
+          {[
+            { view: "services" as const, label: "服务治理", helper: "目录与依赖", icon: Network },
+            { view: "workspaces" as const, label: "工作空间", helper: "交付与验证", icon: Boxes },
+            { view: "trace" as const, label: "生成链路", helper: "阶段与修复", icon: GitBranch },
+            { view: "logs" as const, label: "运行日志", helper: "现场与来源", icon: ScrollText },
+          ].map((item) => <button key={item.view} type="button" onClick={() => onViewChange(item.view)} className="flex items-center justify-between gap-3 border-b border-[#35454e] px-5 py-4 text-left transition-colors hover:bg-white/[.05] sm:border-b-0 sm:border-r last:sm:border-r-0"><span><span className="block text-sm font-semibold text-slate-100">{item.label}</span><span className="mt-1 block text-[10px] text-slate-500">{item.helper}</span></span><item.icon className="h-4 w-4 text-[#d6a85f]" /></button>)}
+        </div>
       </section>
 
       <OpsWorkerRuntime data={ops.agentWorkers} />
@@ -216,7 +260,7 @@ function OverviewView({
       <section className="grid gap-5 xl:grid-cols-[minmax(0,1.2fr)_minmax(360px,0.8fr)]">
         <div className="space-y-4">
           <OpsSectionHeader eyebrow="ATTENTION QUEUE" title="需要关注的运行项" description="仅展示 warning 与 failed，并直接给出下一步动作。" action={<Button variant="outline" size="sm" onClick={() => onViewChange("services")}>完整巡检 <ArrowRight className="h-3.5 w-3.5" /></Button>} />
-          {attention.length ? <div className="grid gap-3 md:grid-cols-2">{attention.slice(0, 6).map((check) => <RiskItem key={check.id} check={check} />)}</div> : <div className="rounded-xl border border-emerald-500/20 bg-emerald-500/10 p-6"><div className="flex items-start gap-3"><CheckCircle2 className="mt-0.5 h-5 w-5 text-emerald-500" /><div><h3 className="font-bold text-foreground">没有待处理的运行项</h3><p className="mt-1 text-sm leading-6 text-muted-foreground">所有核心巡检均正常，可继续关注工作空间交付和生成链路。</p></div></div></div>}
+          {attention.length ? <div className="grid gap-3 md:grid-cols-2">{attention.slice(0, 6).map((check) => <RiskItem key={check.id} check={check} />)}</div> : <div className="rounded-xl border border-cyan-400/25 bg-cyan-400/10 p-6"><div className="flex items-start gap-3"><CheckCircle2 className="mt-0.5 h-5 w-5 text-cyan-300" /><div><h3 className="font-bold text-foreground">没有待处理的运行项</h3><p className="mt-1 text-sm leading-6 text-muted-foreground">所有核心巡检均正常，可继续关注工作空间交付和生成链路。</p></div></div></div>}
         </div>
         <div className="space-y-4">
           <OpsSectionHeader eyebrow="DELIVERY SIGNALS" title="工作空间信号" description="优先展示活跃工作空间中评分最低的项目。" />
@@ -232,7 +276,7 @@ function OverviewView({
 function ServiceCard({ service, onOpen }: { service: ResolvedServiceCatalogEntry; onOpen: () => void }) {
   const status = configurationStatus(service);
   return (
-    <button type="button" onClick={onOpen} className="group flex min-h-[250px] flex-col rounded-xl border border-border/60 bg-card/90 p-5 text-left shadow-[0_18px_42px_-34px_hsl(var(--shadow-color)/0.55)] transition-all hover:-translate-y-0.5 hover:border-primary/35">
+    <button type="button" onClick={onOpen} className="group flex min-h-[250px] flex-col rounded-xl border border-[#3a4a53] bg-[linear-gradient(145deg,#202d33,#172329)] p-5 text-left shadow-[0_18px_42px_-34px_rgba(0,0,0,.75)] transition-all hover:-translate-y-0.5 hover:border-[#b88942]/70">
       <div className="flex items-start justify-between gap-3"><span className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10 text-primary">{service.kind === "database" || service.kind === "analytics" ? <Database className="h-5 w-5" /> : service.kind === "observability" ? <Activity className="h-5 w-5" /> : <ServerCog className="h-5 w-5" />}</span><OpsStatusBadge status={status} label={!service.enabled ? "已停用" : status === "ok" ? "配置正常" : OPS_STATUS_LABEL[status]} /></div>
       <div className="mt-4 flex flex-wrap items-center gap-2"><h3 className="text-base font-bold text-foreground group-hover:text-primary">{service.name}</h3><Badge variant="outline" className="text-[10px] text-muted-foreground">{requirementLabel(service)}</Badge></div>
       <p className="mt-2 line-clamp-2 text-sm leading-6 text-muted-foreground">{service.summary}</p>
@@ -254,7 +298,7 @@ function ServiceDetail({ service, open, onOpenChange }: { service: ResolvedServi
           <section><h3 className="flex items-center gap-2 text-sm font-semibold text-foreground"><Network className="h-4 w-4 text-primary" />连接与依赖</h3><div className="mt-3 space-y-2 rounded-xl border border-border/60 bg-card p-4"><div><p className="text-[10px] text-muted-foreground">Endpoint</p><p className="mt-1 break-all font-mono text-xs text-foreground">{service.endpoint ?? "未配置"}</p></div><div><p className="text-[10px] text-muted-foreground">Health URL</p><p className="mt-1 break-all font-mono text-xs text-foreground">{service.healthUrl ?? "未登记"}</p></div><div><p className="text-[10px] text-muted-foreground">上游依赖</p><div className="mt-2 flex flex-wrap gap-1.5">{service.dependencies.length ? service.dependencies.map((dependency) => <Badge key={dependency} variant="outline">{dependency}</Badge>) : <span className="text-xs text-muted-foreground">无</span>}</div></div></div></section>
           <section><h3 className="flex items-center gap-2 text-sm font-semibold text-foreground"><Command className="h-4 w-4 text-primary" />运维命令</h3><div className="mt-3 space-y-2">{Object.entries(service.commands).map(([name, command]) => <div key={name} className="rounded-lg border border-border/60 bg-card px-3 py-3"><p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">{name}</p><code className="mt-1 block break-all text-xs text-foreground">{command}</code></div>)}</div></section>
           <section><h3 className="flex items-center gap-2 text-sm font-semibold text-foreground"><Code2 className="h-4 w-4 text-primary" />能力与归属</h3><div className="mt-3 rounded-xl border border-border/60 bg-card p-4"><p className="text-xs text-muted-foreground">{service.owner} · {service.domain}</p><div className="mt-3 flex flex-wrap gap-1.5">{service.capabilities.map((capability) => <Badge key={capability} variant="outline">{capability}</Badge>)}</div></div></section>
-          {service.issues.length > 0 && <section className="rounded-xl border border-red-500/20 bg-red-500/10 p-4"><h3 className="flex items-center gap-2 text-sm font-semibold text-red-500"><CircleAlert className="h-4 w-4" />配置问题</h3><div className="mt-2 space-y-1">{service.issues.map((issue) => <p key={issue} className="text-xs leading-5 text-foreground">• {issue}</p>)}</div></section>}
+          {service.issues.length > 0 && <section className="rounded-xl border border-violet-400/30 bg-violet-400/10 p-4"><h3 className="flex items-center gap-2 text-sm font-semibold text-violet-300"><CircleAlert className="h-4 w-4" />配置问题</h3><div className="mt-2 space-y-1">{service.issues.map((issue) => <p key={issue} className="text-xs leading-5 text-foreground">• {issue}</p>)}</div></section>}
         </div>
         {service.endpointProtocol === "http" && service.endpoint && <div className="border-t border-border/50 bg-card/80 p-4"><Button variant="outline" asChild><a href={service.endpoint} target="_blank" rel="noreferrer">打开服务地址 <ExternalLink className="h-4 w-4" /></a></Button></div>}
       </SheetContent>
@@ -264,7 +308,7 @@ function ServiceDetail({ service, open, onOpenChange }: { service: ResolvedServi
 
 function CheckGroup({ title, description, checks }: { title: string; description: string; checks: OpsCheck[] }) {
   return (
-    <section className="overflow-hidden rounded-xl border border-border/60 bg-card shadow-[0_18px_42px_-34px_hsl(var(--shadow-color)/0.55)]">
+    <section className="overflow-hidden rounded-xl border border-[#3a4a53] bg-[#172329] shadow-[0_18px_42px_-34px_rgba(0,0,0,.75)]">
       <div className="border-b border-border/50 px-4 py-4"><h3 className="text-sm font-bold text-foreground">{title}</h3><p className="mt-1 text-xs leading-5 text-muted-foreground">{description}</p></div>
       <div className="divide-y divide-border/40">{checks.map((check) => <div key={check.id} className="px-4 py-4"><div className="flex flex-wrap items-center gap-2"><OpsStatusIcon status={check.status} /><p className="text-sm font-semibold text-foreground">{check.label}</p><OpsStatusBadge status={check.status} /></div><p className="mt-2 text-sm leading-6 text-muted-foreground">{check.summary}</p>{check.detail && <p className="mt-1 break-words text-xs leading-5 text-muted-foreground">{check.detail}</p>}{check.actions?.map((action) => <p key={action} className="mt-2 flex items-start gap-2 text-xs text-primary"><Wrench className="mt-0.5 h-3.5 w-3.5 shrink-0" />{action}</p>)}</div>)}</div>
     </section>
@@ -287,7 +331,7 @@ function ServicesView({ data }: { data: OpsPlatformDashboard }) {
   }, [data.serviceCatalog, keyword, runtime]);
   const infrastructure = data.infrastructure;
   return (
-    <div className="space-y-8">
+    <div className="space-y-8 rounded-2xl border border-[#8f6a3d]/60 bg-[linear-gradient(145deg,#101a1f,#0b1419_58%,#171a15)] p-4 text-[#edf0f2] shadow-[inset_0_1px_0_rgba(226,180,95,.08),0_28px_80px_-40px_rgba(0,0,0,.9)] sm:p-6">
       <OpsSectionHeader eyebrow="SERVICE GOVERNANCE" title="服务目录与运行底座" description="统一维护服务边界、依赖级别、端点、启动命令与降级契约；配置状态和真实运行探测分开表达。" />
       <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <OpsMetricCard icon={<Network className="h-4 w-4" />} label="服务目录" value={`${data.serviceCatalogValidation.enabledCount}/${data.serviceCatalogValidation.serviceCount}`} helper={`${data.serviceCatalogValidation.requiredCount} 个核心依赖`} tone={data.serviceCatalogValidation.ok ? "emerald" : "red"} />
@@ -299,19 +343,19 @@ function ServicesView({ data }: { data: OpsPlatformDashboard }) {
       {data.infrastructureError && <div role="alert" className="rounded-xl border border-amber-500/25 bg-amber-500/10 px-4 py-3 text-sm text-amber-500">{data.infrastructureError}</div>}
 
       <section className="space-y-4">
-        <div className="flex flex-col gap-3 lg:flex-row lg:items-center"><div className="relative min-w-0 flex-1"><Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" /><Input value={keyword} onChange={(event) => setKeyword(event.target.value)} placeholder="搜索服务、运行时、能力或端点" className="h-10 bg-card pl-9" aria-label="搜索服务" /></div><div className="flex flex-wrap gap-1.5">{runtimes.map((item) => <button key={item} type="button" onClick={() => setRuntime(item)} className={cn("rounded-lg border px-3 py-2 text-xs font-semibold", runtime === item ? "border-primary/30 bg-primary/10 text-primary" : "border-border/60 bg-card text-muted-foreground")}>{item === "all" ? "全部运行时" : item}</button>)}</div></div>
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-center"><div className="relative min-w-0 flex-1"><Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#d8b276]" /><Input value={keyword} onChange={(event) => setKeyword(event.target.value)} placeholder="搜索服务、运行时、能力或端点" className="h-10 border-[#6f5736]/55 bg-[#111a1f] pl-9 text-slate-100 placeholder:text-slate-500" aria-label="搜索服务" /></div><div className="flex flex-wrap gap-1.5">{runtimes.map((item) => <button key={item} type="button" onClick={() => setRuntime(item)} className={cn("rounded-lg border px-3 py-2 text-xs font-semibold", runtime === item ? "border-[#c99a58]/45 bg-[#c99a58]/10 text-[#edc47f]" : "border-[#3a4a53] bg-[#172329] text-slate-400")}>{item === "all" ? "全部运行时" : item}</button>)}</div></div>
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">{filtered.map((service) => <ServiceCard key={service.id} service={service} onOpen={() => { setSelected(service); setDetailOpen(true); }} />)}</div>
         {!filtered.length && <EmptyState title="没有匹配的服务" description="调整搜索关键词或运行时筛选。" className="rounded-xl border border-border/60 bg-card py-14" />}
       </section>
 
       <section className="space-y-4">
         <OpsSectionHeader eyebrow="DEPENDENCY GRAPH" title="活动依赖关系" description="展示当前启用服务之间的真实依赖，停用服务的边不会被计入运行风险。" action={<OpsStatusBadge status={data.serviceCatalogValidation.ok ? "ok" : "failed"} label={`${data.serviceDependencyEdges.filter((edge) => edge.active).length}/${data.serviceDependencyEdges.length} 条活动依赖`} />} />
-        <div className="grid gap-2 md:grid-cols-2 xl:grid-cols-3">{data.serviceDependencyEdges.map((edge) => <div key={`${edge.from}-${edge.to}`} className={cn("flex items-center gap-3 rounded-xl border px-4 py-3", edge.active ? "border-border/60 bg-card" : "border-border/40 bg-muted/30 opacity-60")}><span className="min-w-0 flex-1 truncate text-sm font-semibold text-foreground">{edge.fromName}</span><ArrowRight className="h-4 w-4 shrink-0 text-primary" /><span className="min-w-0 flex-1 truncate text-right text-sm font-semibold text-foreground">{edge.toName}</span></div>)}</div>
+        <div className="grid gap-2 md:grid-cols-2 xl:grid-cols-3">{data.serviceDependencyEdges.map((edge) => <div key={`${edge.from}-${edge.to}`} className={cn("flex items-center gap-3 rounded-xl border px-4 py-3", edge.active ? "border-[#3a4a53] bg-[#172329]" : "border-[#35454e] bg-[#131e23] opacity-60")}><span className="min-w-0 flex-1 truncate text-sm font-semibold text-foreground">{edge.fromName}</span><ArrowRight className="h-4 w-4 shrink-0 text-cyan-300" /><span className="min-w-0 flex-1 truncate text-right text-sm font-semibold text-foreground">{edge.toName}</span></div>)}</div>
       </section>
 
       <section className="grid gap-5 xl:grid-cols-2"><CheckGroup title="基础环境巡检" description="运行时、工具链、存储、数据库与外部服务探测。" checks={data.systemChecks} /><CheckGroup title="平台能力巡检" description="能力目录、Skills、数据源、量化表与日志入口。" checks={data.capabilityChecks} /></section>
 
-      <section className="rounded-xl border border-border/60 bg-card p-5"><h3 className="flex items-center gap-2 text-sm font-bold text-foreground"><Command className="h-4 w-4 text-primary" />数据库常用命令</h3><div className="mt-4 grid gap-2 sm:grid-cols-2 xl:grid-cols-4">{Object.entries(infrastructure.commands).map(([name, command]) => <div key={name} className="rounded-lg border border-border/60 bg-background/60 px-3 py-3"><p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">{name}</p><code className="mt-1 block break-all text-xs text-foreground">{command}</code></div>)}</div></section>
+      <section className="rounded-xl border border-[#8f6a3d]/60 bg-[#172329] p-5"><h3 className="flex items-center gap-2 text-sm font-bold text-foreground"><Command className="h-4 w-4 text-[#d6a85f]" />数据库常用命令</h3><div className="mt-4 grid gap-2 sm:grid-cols-2 xl:grid-cols-4">{Object.entries(infrastructure.commands).map(([name, command]) => <div key={name} className="rounded-lg border border-[#3a4a53] bg-[#131e23] px-3 py-3"><p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">{name}</p><code className="mt-1 block break-all text-xs text-foreground">{command}</code></div>)}</div></section>
       <ServiceDetail service={selected} open={detailOpen} onOpenChange={setDetailOpen} />
     </div>
   );
@@ -452,12 +496,47 @@ export default function OpsPlatformClient({ initialData, initialTraceData, initi
   };
 
   const generatedAt = view === "trace" && traceSummaryLoaded ? traceData.generatedAt : view === "workspaces" ? healthData.generatedAt : opsData.generatedAt;
+  const activeItem = VIEW_ITEMS.find((item) => item.id === view) ?? VIEW_ITEMS[0];
+  const viewMeta = OPS_VIEW_META[view];
   return (
-    <div className="platform-shell">
-      <PageHeader title="运行治理中心" badge={<Badge variant="outline" className="border-primary/20 bg-primary/5 text-primary">综合健康 {opsData.summary.score}</Badge>} subtitle={`服务、交付、链路与日志统一治理 · 更新于 ${formatDate(generatedAt)}`} />
-      <SubNav ariaLabel="运行治理视图" items={VIEW_ITEMS} activeId={view} onChange={(id) => changeView(id as OpsView)} actions={<Button aria-label="刷新运行状态" title="刷新运行状态" variant="outline" size="sm" onClick={refresh} disabled={isRefreshing} className="gap-1.5"><RefreshCcw className={cn("h-3.5 w-3.5", isRefreshing && "animate-spin")} /><span className="hidden sm:inline">刷新运行状态</span></Button>} />
-      <main id={subNavPanelId(view)} role="tabpanel" aria-labelledby={subNavTabId(view)} tabIndex={0} className="platform-content mx-auto max-w-[1520px] space-y-6 px-3 py-5 sm:px-6 sm:py-7 lg:px-8">
-        {feedback && <div role="status" className={cn("rounded-xl border px-4 py-3 text-sm", feedback.type === "success" ? "border-emerald-500/25 bg-emerald-500/10 text-emerald-500" : "border-red-500/25 bg-red-500/10 text-red-500")}>{feedback.message}</div>}
+    <div className="dark platform-shell min-h-dvh bg-[#080f13]" style={OPS_THEME}>
+      <div className="flex min-h-dvh w-full bg-[#080f13] text-slate-100">
+        <aside className="sticky top-0 hidden h-dvh w-[238px] shrink-0 self-start flex-col border-r border-[#a77c42]/65 bg-[linear-gradient(135deg,#624522_0%,#4a341f_55%,#352719_100%)] px-4 py-6 shadow-[16px_0_40px_-28px_rgba(219,162,79,.45)] lg:flex">
+          <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-[115px] h-px bg-[#d2a45f]/70" />
+          <div className="px-3">
+            <div className="flex items-center gap-3">
+              <span className="flex h-11 w-11 items-center justify-center rounded-xl border border-[#efd3a3]/45 bg-[#f0c985]/15 text-xl font-black text-[#ffe5b1]">F</span>
+              <div><p className="text-lg font-semibold text-[#fff0cf]">FinScope Pro</p><p className="text-[11px] text-[#dbc39c]">运行治理中心</p></div>
+            </div>
+          </div>
+          <p className="mb-3 mt-16 px-3 text-xs tracking-[.14em] text-[#d8ad6e]">平台运行</p>
+          <nav aria-label="平台运行功能" className="space-y-2">
+            {VIEW_ITEMS.slice(0, 2).map((item) => <button key={item.id} type="button" onClick={() => changeView(item.id as OpsView)} className={cn("flex w-full items-center gap-3 rounded-xl border px-4 py-3.5 text-left text-sm transition-all", view === item.id ? "border-[#d5a45d]/70 bg-[#b77b35]/20 text-[#ffe1a5] shadow-[inset_0_0_18px_rgba(239,185,100,.12)]" : "border-transparent text-[#ead7b7] hover:bg-white/[.04]")}><span className="[&>svg]:h-5 [&>svg]:w-5">{item.icon}</span><span className="font-medium">{item.label}</span></button>)}
+          </nav>
+          <p className="mb-3 mt-8 px-3 text-xs tracking-[.14em] text-[#d8ad6e]">交付与观测</p>
+          <nav aria-label="交付与观测功能" className="space-y-2">
+            {VIEW_ITEMS.slice(2).map((item) => <button key={item.id} type="button" onClick={() => changeView(item.id as OpsView)} className={cn("flex w-full items-center gap-3 rounded-xl border px-4 py-3.5 text-left text-sm transition-all", view === item.id ? "border-[#d5a45d]/70 bg-[#b77b35]/20 text-[#ffe1a5] shadow-[inset_0_0_18px_rgba(239,185,100,.12)]" : "border-transparent text-[#ead7b7] hover:bg-white/[.04]")}><span className="[&>svg]:h-5 [&>svg]:w-5">{item.icon}</span><span className="font-medium">{item.label}</span></button>)}
+          </nav>
+          <div className="mt-auto space-y-3 pt-6">
+            <div className="rounded-xl border border-[#b78b4f]/35 bg-black/10 px-4 py-3 text-xs text-[#d8c3a1]"><span className="text-[#f1cf91]">{opsData.summary.score}</span> 综合健康 · {opsData.summary.ok} 项正常</div>
+            <Link href="/" className="flex items-center justify-center gap-2 rounded-xl border border-[#d7aa64]/75 bg-[#8d602e]/45 px-4 py-3 text-sm font-medium text-[#fff0cf] transition-colors hover:bg-[#a87332]/60"><ArrowLeft className="h-4 w-4" />返回上级页面</Link>
+          </div>
+        </aside>
+
+        <section className={cn("min-w-0 flex-1", view === "overview" ? "bg-[#111b20]" : "bg-[#272d31]")}>
+          <header className="sticky top-0 z-20 border-b border-[#d2a45f]/70 bg-[linear-gradient(135deg,#624522_0%,#4a341f_55%,#352719_100%)] px-4 py-4 shadow-[0_12px_32px_-24px_rgba(218,165,86,.8)] backdrop-blur-xl sm:px-6 lg:h-[116px] lg:px-8">
+            <div className="relative overflow-hidden rounded-xl border border-[#d3a65f]/75 bg-[linear-gradient(110deg,rgba(133,91,42,.72),rgba(86,61,34,.68))] px-5 py-3 shadow-[inset_0_1px_0_rgba(255,231,183,.12),0_14px_36px_-28px_rgba(0,0,0,.95)]">
+              <div className="pointer-events-none absolute inset-y-0 right-[12%] w-1/2 opacity-25 [background-image:repeating-radial-gradient(ellipse_at_center,transparent_0,transparent_12px,rgba(28,160,224,.3)_13px,transparent_14px)]" />
+              <div className="relative flex items-center justify-between gap-4">
+                <div className="flex min-w-0 items-center gap-4"><span className="text-[#ffe0a5] lg:hidden [&>svg]:h-5 [&>svg]:w-5">{activeItem.icon}</span><div className="min-w-0"><div className="flex items-center gap-4"><h1 className="truncate text-xl font-semibold text-white sm:text-2xl">{activeItem.label}</h1><span className="hidden h-6 w-px bg-[#e0ba7c]/60 sm:block" /><span className="hidden text-xs tracking-wide text-[#ead5b0] sm:block">{viewMeta.english}</span></div><p className="mt-1 hidden max-w-3xl truncate text-xs text-[#e9d7b9] md:block">{viewMeta.description}</p></div></div>
+                <div className="flex shrink-0 items-center gap-3"><span className="hidden text-xs text-[#ead5b0] xl:inline">数据更新时间：{formatDate(generatedAt)}</span><Badge variant="outline" className="hidden border-[#e1b66e]/55 bg-black/10 text-[#ffe0a5] sm:inline-flex">健康 {opsData.summary.score}</Badge><Button aria-label="刷新运行状态" title="刷新运行状态" variant="outline" size="icon" onClick={refresh} disabled={isRefreshing} className="h-9 w-9 border-[#e1b66e]/65 bg-black/10 text-[#ffe0a5] hover:bg-black/20"><RefreshCcw className={cn("h-4 w-4", isRefreshing && "animate-spin")} /></Button></div>
+              </div>
+            </div>
+            <div className="mt-3 flex gap-2 overflow-x-auto lg:hidden">{VIEW_ITEMS.map((item) => <button key={item.id} type="button" onClick={() => changeView(item.id as OpsView)} className={cn("shrink-0 rounded-lg border px-3 py-2 text-xs", view === item.id ? "border-[#c89550]/60 bg-[#b77b35]/15 text-[#f4cf91]" : "border-slate-700/60 text-slate-400")}>{item.label}</button>)}</div>
+          </header>
+
+          <main id={subNavPanelId(view)} role="tabpanel" aria-labelledby={subNavTabId(view)} tabIndex={0} className="platform-content mx-auto max-w-[1480px] space-y-6 px-3 py-5 sm:px-6 sm:py-7 lg:px-8">
+        {feedback && <div role="status" className={cn("rounded-xl border px-4 py-3 text-sm", feedback.type === "success" ? "border-cyan-400/30 bg-cyan-400/10 text-cyan-300" : "border-violet-400/30 bg-violet-400/10 text-violet-300")}>{feedback.message}</div>}
         {view === "overview" && <OverviewView ops={opsData} health={healthData} trace={traceData} onViewChange={changeView} />}
         {view === "services" && <ServicesView data={opsData} />}
         {view === "workspaces" && <OpsWorkspacesView data={healthData} validatingId={validatingId} onValidate={validateProject} />}
@@ -467,7 +546,9 @@ export default function OpsPlatformClient({ initialData, initialTraceData, initi
         {view === "logs" && (isLoadingLogs && !logsLoaded
           ? <EmptyState title="正在加载运行日志" description="按需读取并解析最近的日志现场…" className="rounded-xl border border-border/60 bg-card py-14" />
           : <OpsLogsView data={opsData} />)}
-      </main>
+          </main>
+        </section>
+      </div>
     </div>
   );
 }

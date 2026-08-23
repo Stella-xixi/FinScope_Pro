@@ -213,9 +213,34 @@ function pathInside(base: string, relativePath: string): string {
 }
 
 async function syncDirectory(directory: string): Promise<void> {
-  const handle = await fs.open(directory, 'r');
+  let handle: Awaited<ReturnType<typeof fs.open>>;
   try {
-    await handle.sync();
+    handle = await fs.open(directory, 'r');
+  } catch (error) {
+    const code = (error as NodeJS.ErrnoException).code;
+    // Windows does not expose directory handles through fs.open in a form
+    // that Node can fsync. File contents and manifests are still fsynced;
+    // only the POSIX directory-entry durability barrier is unavailable.
+    if (
+      process.platform === 'win32' &&
+      (code === 'EACCES' || code === 'EISDIR' || code === 'EINVAL' || code === 'ENOTSUP' || code === 'EPERM')
+    ) {
+      return;
+    }
+    throw error;
+  }
+  try {
+    try {
+      await handle.sync();
+    } catch (error) {
+      const code = (error as NodeJS.ErrnoException).code;
+      if (
+        process.platform !== 'win32' ||
+        !(['EACCES', 'EISDIR', 'EINVAL', 'ENOTSUP', 'EPERM'].includes(code ?? ''))
+      ) {
+        throw error;
+      }
+    }
   } finally {
     await handle.close();
   }

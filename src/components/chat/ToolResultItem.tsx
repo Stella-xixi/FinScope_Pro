@@ -449,7 +449,7 @@ const ToolResultItem: React.FC<ToolResultItemProps> = ({
         )}
         {displayTarget && (
           <code
-            className="min-w-0 max-w-[min(42rem,70vw)] truncate rounded-md bg-slate-100 px-2 py-0.5 font-mono text-xs text-slate-700 group-hover:bg-slate-200"
+            className="min-w-0 max-w-[min(42rem,70vw)] truncate rounded-md border border-[#806b45] bg-[#302c25] px-2 py-0.5 font-mono text-xs text-[#ead9b8] transition-colors group-hover:border-[#b89657] group-hover:bg-[#3b3429] group-hover:text-[#fff2d6]"
             title={displayTarget}
           >
             {displayTarget}

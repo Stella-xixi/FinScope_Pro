@@ -51,27 +51,27 @@ const HEALTH_LABEL: Record<WorkspaceHealthStatus, string> = {
 };
 
 function healthClass(status: WorkspaceHealthStatus) {
-  if (status === "healthy") return "border-emerald-500/25 bg-emerald-500/10 text-emerald-500";
+  if (status === "healthy") return "border-cyan-400/30 bg-cyan-400/10 text-cyan-300";
   if (status === "warning") return "border-amber-500/25 bg-amber-500/10 text-amber-500";
-  if (status === "failed") return "border-red-500/25 bg-red-500/10 text-red-500";
+  if (status === "failed") return "border-violet-400/30 bg-violet-400/10 text-violet-300";
   return "border-border bg-muted text-muted-foreground";
 }
 
 function segmentClass(segment: WorkspaceDeliverySegmentId) {
-  if (segment === "showcase") return "border-emerald-500/25 bg-emerald-500/10 text-emerald-500";
-  if (segment === "needs_repair") return "border-red-500/25 bg-red-500/10 text-red-500";
+  if (segment === "showcase") return "border-cyan-400/30 bg-cyan-400/10 text-cyan-300";
+  if (segment === "needs_repair") return "border-violet-400/30 bg-violet-400/10 text-violet-300";
   if (segment === "archive_candidate") return "border-border bg-muted text-muted-foreground";
   return "border-amber-500/25 bg-amber-500/10 text-amber-500";
 }
 
 function WorkspaceCard({ project, onOpen }: { project: WorkspaceHealthItem; onOpen: () => void }) {
   const presentArtifacts = project.artifacts.filter((artifact) => artifact.exists).length;
-  const scoreTone = project.health.score >= 80 ? "text-emerald-500" : project.health.score >= 60 ? "text-amber-500" : "text-red-500";
+  const scoreTone = project.health.score >= 80 ? "text-cyan-300" : project.health.score >= 60 ? "text-amber-400" : "text-violet-300";
   return (
     <button
       type="button"
       onClick={onOpen}
-      className="group flex min-h-[260px] flex-col rounded-xl border border-border/60 bg-card/90 p-5 text-left shadow-[0_18px_42px_-34px_hsl(var(--shadow-color)/0.55)] transition-all hover:-translate-y-0.5 hover:border-primary/35"
+      className="group flex min-h-[260px] flex-col rounded-xl border border-[#3a4a53] bg-[linear-gradient(145deg,#202d33,#172329)] p-5 text-left shadow-[0_18px_42px_-34px_rgba(0,0,0,.75)] transition-all hover:-translate-y-0.5 hover:border-[#b88942]/70"
     >
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
@@ -88,17 +88,17 @@ function WorkspaceCard({ project, onOpen }: { project: WorkspaceHealthItem; onOp
       </div>
       <p className="mt-4 line-clamp-2 text-sm leading-6 text-muted-foreground">{project.health.summary}</p>
       <div className="mt-4 grid grid-cols-3 gap-2 text-center">
-        <div className="rounded-lg bg-muted/45 px-2 py-2">
+        <div className="rounded-lg border border-[#35454e] bg-[#131e23] px-2 py-2">
           <p className="text-[10px] text-muted-foreground">验证</p>
-          <p className={cn("mt-1 text-xs font-semibold", project.validation.passed === true ? "text-emerald-500" : project.validation.passed === false ? "text-red-500" : "text-muted-foreground")}>
+          <p className={cn("mt-1 text-xs font-semibold", project.validation.passed === true ? "text-cyan-300" : project.validation.passed === false ? "text-violet-300" : "text-muted-foreground")}>
             {project.validation.passed === null ? "待执行" : project.validation.passed ? "通过" : "失败"}
           </p>
         </div>
-        <div className="rounded-lg bg-muted/45 px-2 py-2">
+        <div className="rounded-lg border border-[#35454e] bg-[#131e23] px-2 py-2">
           <p className="text-[10px] text-muted-foreground">关键产物</p>
           <p className="mt-1 text-xs font-semibold text-foreground">{presentArtifacts}/{project.artifacts.length}</p>
         </div>
-        <div className="rounded-lg bg-muted/45 px-2 py-2">
+        <div className="rounded-lg border border-[#35454e] bg-[#131e23] px-2 py-2">
           <p className="text-[10px] text-muted-foreground">阻断 / 警告</p>
           <p className="mt-1 text-xs font-semibold text-foreground">{project.health.blockers} / {project.health.warnings}</p>
         </div>
@@ -261,7 +261,7 @@ export function OpsWorkspacesView({
   };
 
   return (
-    <div className="space-y-7">
+    <div className="space-y-7 rounded-2xl border border-[#8f6a3d]/60 bg-[linear-gradient(145deg,#101a1f,#0b1419_58%,#171a15)] p-4 text-[#edf0f2] shadow-[inset_0_1px_0_rgba(226,180,95,.08),0_28px_80px_-40px_rgba(0,0,0,.9)] sm:p-6">
       <OpsSectionHeader eyebrow="WORKSPACE FLEET" title="工作空间交付治理" description="按可演示、风险、待修复和归档候选分层，历史失败不会继续污染当前平台可用性。" />
       <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <OpsMetricCard icon={<Gauge className="h-4 w-4" />} label="活跃交付分" value={delivery.activeAverageScore} helper={`${delivery.activeTotal} 个活跃工作空间`} tone={delivery.activeAverageScore >= 80 ? "emerald" : "amber"} />
@@ -274,11 +274,11 @@ export function OpsWorkspacesView({
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
           <div className="relative min-w-0 flex-1">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-            <Input value={keyword} onChange={(event) => { setKeyword(event.target.value); setPage(1); }} placeholder="搜索项目、能力、标的或工作空间路径" className="h-10 bg-card pl-9" aria-label="搜索工作空间" />
+            <Input value={keyword} onChange={(event) => { setKeyword(event.target.value); setPage(1); }} placeholder="搜索项目、能力、标的或工作空间路径" className="h-10 border-[#6f5736]/55 bg-[#111a1f] pl-9 text-slate-100 placeholder:text-slate-500" aria-label="搜索工作空间" />
           </div>
           <div className="flex flex-wrap gap-1.5">
             {(["all", "failed", "warning", "unknown", "healthy"] as HealthFilter[]).map((status) => (
-              <button key={status} type="button" onClick={() => { setHealthFilter(status); setPage(1); }} className={cn("rounded-lg border px-3 py-2 text-xs font-semibold transition-colors", healthFilter === status ? "border-primary/30 bg-primary/10 text-primary" : "border-border/60 bg-card text-muted-foreground hover:text-foreground")}>
+              <button key={status} type="button" onClick={() => { setHealthFilter(status); setPage(1); }} className={cn("rounded-lg border px-3 py-2 text-xs font-semibold transition-colors", healthFilter === status ? "border-[#c99a58]/45 bg-[#c99a58]/10 text-[#edc47f]" : "border-[#3a4a53] bg-[#172329] text-slate-400 hover:text-[#edc47f]")}>
                 {status === "all" ? "全部状态" : HEALTH_LABEL[status]}
               </button>
             ))}
@@ -288,7 +288,7 @@ export function OpsWorkspacesView({
           <span className="mr-1 text-xs text-muted-foreground">交付分层</span>
           {(["active", "showcase", "at_risk", "needs_repair", "archive_candidate", "all"] as SegmentFilter[]).map((segment) => {
             const labels: Record<SegmentFilter, string> = { active: "活跃项目", showcase: "可演示", at_risk: "有风险", needs_repair: "待修复", archive_candidate: "归档候选", all: "全部" };
-            return <button key={segment} type="button" onClick={() => { setSegmentFilter(segment); setPage(1); }} className={cn("rounded-full border px-2.5 py-1 text-[11px] font-medium", segmentFilter === segment ? "border-primary/30 bg-primary/10 text-primary" : "border-border/60 bg-card text-muted-foreground")}>{labels[segment]}</button>;
+            return <button key={segment} type="button" onClick={() => { setSegmentFilter(segment); setPage(1); }} className={cn("rounded-full border px-2.5 py-1 text-[11px] font-medium", segmentFilter === segment ? "border-[#c99a58]/45 bg-[#c99a58]/10 text-[#edc47f]" : "border-[#3a4a53] bg-[#172329] text-slate-400")}>{labels[segment]}</button>;
           })}
           <span className="ml-auto text-xs text-muted-foreground">显示 {filtered.length}/{data.projects.length}</span>
         </div>

@@ -28,8 +28,6 @@ import {
 } from "@/components/ui/sheet";
 import { formatCompactDate as formatDate } from "@/components/quant/console-primitives";
 import {
-  TimelineItem,
-  traceDotClass,
   traceStageIcon,
   traceStatusLabel,
 } from "@/components/quant/workspace-console-primitives";
@@ -37,52 +35,65 @@ import { cn } from "@/lib/utils";
 import type {
   GenerationObservabilityDashboard,
   GenerationStageId,
+  GenerationTimelineEvent,
   GenerationTraceProject,
   GenerationTraceStatus,
 } from "@/lib/quant/generation-observability";
-import { OpsMetricCard, OpsSectionHeader } from "./OpsConsolePrimitives";
+import { OpsMetricCard } from "./OpsConsolePrimitives";
 
 type TraceFilter = GenerationTraceStatus | "all";
 const PAGE_SIZE = 10;
 
 function traceStatusClass(status: GenerationTraceStatus) {
-  if (status === "success") return "border-emerald-500/25 bg-emerald-500/10 text-emerald-500";
+  if (status === "success") return "border-cyan-400/30 bg-cyan-400/10 text-cyan-300";
   if (status === "warning") return "border-amber-500/25 bg-amber-500/10 text-amber-500";
-  if (status === "error") return "border-red-500/25 bg-red-500/10 text-red-500";
+  if (status === "error") return "border-violet-400/30 bg-violet-400/10 text-violet-300";
   if (status === "pending") return "border-blue-500/25 bg-blue-500/10 text-blue-500";
   return "border-border bg-muted text-muted-foreground";
 }
 
 function TraceCard({ project, onOpen }: { project: GenerationTraceProject; onOpen: () => void }) {
+  const visibleStages = project.stages.filter((stage) => stage.id !== "system");
+  const completedStages = visibleStages.filter((stage) => stage.status === "success").length;
+  const accent = project.trace.status === "error" ? "bg-violet-400" : project.trace.status === "warning" ? "bg-amber-400" : project.trace.status === "success" ? "bg-cyan-300" : "bg-blue-400";
   return (
-    <button type="button" onClick={onOpen} className="group w-full rounded-xl border border-border/60 bg-card/90 p-4 text-left shadow-[0_16px_38px_-32px_hsl(var(--shadow-color)/0.55)] transition-all hover:border-primary/35 sm:p-5">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
-        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary"><GitBranch className="h-5 w-5" /></div>
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <h3 className="truncate text-base font-bold text-foreground group-hover:text-primary">{project.name}</h3>
-            <Badge className={cn("hover:bg-inherit", traceStatusClass(project.trace.status))}>{traceStatusLabel[project.trace.status]}</Badge>
-            {project.trace.activeStage && <Badge variant="outline" className="bg-background/50 text-[10px] text-muted-foreground">{project.trace.activeStage}</Badge>}
-          </div>
-          <p className="mt-1 line-clamp-2 text-sm leading-6 text-muted-foreground">{project.trace.summary}</p>
-          <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-muted-foreground">
-            <span>{project.trace.eventCount} 事件</span>
-            <span>{project.trace.requestCount} 请求</span>
-            <span>{project.trace.toolCallCount} 工具调用</span>
-            <span>{project.trace.errorCount} 错误</span>
-            <span>{formatDate(project.trace.lastEventAt)}</span>
-          </div>
-        </div>
-        <ArrowRight className="hidden h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary sm:block" />
+    <button type="button" onClick={onOpen} className="group relative flex min-h-[286px] w-full flex-col overflow-hidden rounded-xl border border-[#3a4a53] bg-[linear-gradient(145deg,#202d33,#172329)] p-5 text-left shadow-[0_16px_38px_-32px_rgba(0,0,0,.8)] transition-all hover:-translate-y-0.5 hover:border-[#b88942]/70">
+      <span className={cn("absolute inset-x-0 top-0 h-1", accent)} />
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex min-w-0 items-start gap-3"><span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#765a38]/60 bg-[#b88942]/10 text-[#d6a85f]"><GitBranch className="h-5 w-5" /></span><div className="min-w-0"><h3 className="line-clamp-2 text-base font-bold leading-6 text-slate-100 group-hover:text-[#edc47f]">{project.name}</h3><p className="mt-1 truncate font-mono text-[10px] text-slate-500">{project.id}</p></div></div>
+        <Badge className={cn("shrink-0 hover:bg-inherit", traceStatusClass(project.trace.status))}>{traceStatusLabel[project.trace.status]}</Badge>
       </div>
-      <div className="mt-4 grid grid-cols-4 gap-1.5 sm:grid-cols-8">
-        {project.stages.filter((stage) => stage.id !== "system").map((stage) => (
-          <div key={stage.id} className="rounded-lg border border-border/50 bg-background/45 px-2 py-2">
-            <div className="flex items-center justify-between gap-1"><span className="flex items-center gap-1 truncate text-[10px] font-medium text-muted-foreground">{traceStageIcon(stage.id)}{stage.label}</span><span className={cn("h-1.5 w-1.5 shrink-0 rounded-full", traceDotClass(stage.status))} /></div>
-          </div>
-        ))}
+
+      <p className="mt-4 line-clamp-2 text-xs leading-5 text-slate-400">{project.trace.summary}</p>
+      <div className="mt-4 flex items-end justify-between gap-4 border-y border-[#35454e] py-3">
+        <div><p className="text-[10px] tracking-[.12em] text-slate-500">STAGE PROGRESS</p><p className="mt-1 text-sm font-semibold text-slate-200">{completedStages}/{visibleStages.length} 阶段完成</p></div>
+        <div className="text-right"><p className="text-[10px] text-slate-500">最后事件</p><p className="mt-1 text-xs text-slate-300">{formatDate(project.trace.lastEventAt)}</p></div>
       </div>
+      <div className="mt-3 grid grid-cols-4 gap-1.5">
+        {visibleStages.map((stage) => <div key={stage.id} className="rounded-md border border-[#35454e] bg-[#131e23] px-2 py-2"><div className="flex items-center justify-between gap-1"><span className="truncate text-[9px] text-slate-400">{stage.label}</span><span className={cn("h-1.5 w-1.5 shrink-0 rounded-full", opsTraceDotClass(stage.status))} /></div></div>)}
+      </div>
+      <div className="mt-auto flex items-center justify-between pt-4 text-[11px] text-slate-500"><span>{project.trace.eventCount} 事件 · {project.trace.toolCallCount} 工具调用</span><span className="inline-flex items-center gap-1 font-semibold text-cyan-300">展开链路 <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" /></span></div>
     </button>
+  );
+}
+
+function opsTraceDotClass(status: GenerationTraceStatus) {
+  if (status === "success") return "bg-cyan-300";
+  if (status === "warning") return "bg-amber-400";
+  if (status === "error") return "bg-violet-400";
+  if (status === "pending") return "bg-blue-400";
+  return "bg-slate-500";
+}
+
+function OpsTimelineItem({ event }: { event: GenerationTimelineEvent }) {
+  return (
+    <div className="relative pl-8">
+      <span className={cn("absolute left-0 top-4 h-3 w-3 rounded-full ring-4 ring-[#172329]", opsTraceDotClass(event.status))} />
+      <span className="absolute bottom-[-14px] left-[5px] top-7 w-px bg-[#3a4a53]" />
+      <div className="rounded-lg border border-[#3a4a53] bg-[#202d33] px-4 py-3">
+        <div className="flex flex-wrap items-start justify-between gap-2"><div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><span className="flex items-center gap-1.5 text-sm font-semibold text-slate-100">{traceStageIcon(event.stage)}{event.title}</span><Badge className={cn("hover:bg-inherit", traceStatusClass(event.status))}>{traceStatusLabel[event.status]}</Badge><Badge variant="outline" className="border-[#4a5961] bg-[#131e23] text-[10px] text-slate-400">{event.source}</Badge></div><p className="mt-2 break-words text-xs leading-5 text-slate-400">{event.summary}</p></div><span className="shrink-0 text-[10px] text-slate-500">{formatDate(event.timestamp)}</span></div>
+      </div>
+    </div>
   );
 }
 
@@ -123,7 +134,7 @@ function TraceDetail({ project, open, onOpenChange }: { project: GenerationTrace
             <div className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-4">
               {project.stages.map((item) => (
                 <button key={item.id} type="button" onClick={() => setStage(stage === item.id ? "all" : item.id)} className={cn("rounded-lg border p-3 text-left transition-colors", stage === item.id ? "border-primary/35 bg-primary/10" : "border-border/60 bg-card hover:border-primary/25")}>
-                  <div className="flex items-center justify-between gap-2"><span className="flex items-center gap-1 text-xs font-semibold text-foreground">{traceStageIcon(item.id)}{item.label}</span><span className={cn("h-2 w-2 rounded-full", traceDotClass(item.status))} /></div>
+                  <div className="flex items-center justify-between gap-2"><span className="flex items-center gap-1 text-xs font-semibold text-foreground">{traceStageIcon(item.id)}{item.label}</span><span className={cn("h-2 w-2 rounded-full", opsTraceDotClass(item.status))} /></div>
                   <p className="mt-1 text-[10px] text-muted-foreground">{item.eventCount} 事件</p>
                 </button>
               ))}
@@ -132,7 +143,7 @@ function TraceDetail({ project, open, onOpenChange }: { project: GenerationTrace
 
           <section>
             <div className="flex items-center justify-between gap-3"><h3 className="flex items-center gap-2 text-sm font-semibold text-foreground"><GitBranch className="h-4 w-4 text-primary" />链路时间线</h3>{stage !== "all" && <Button variant="ghost" size="sm" onClick={() => setStage("all")}>清除筛选</Button>}</div>
-            {timeline.length ? <div className="mt-3 space-y-3 rounded-xl border border-border/50 bg-card/60 p-3">{timeline.map((event) => <TimelineItem key={event.id} event={event} />)}</div> : <EmptyState title="当前阶段没有事件" description="选择其他阶段查看链路事实。" className="mt-3 rounded-xl border border-border/60 bg-card py-10" />}
+            {timeline.length ? <div className="mt-3 space-y-3 rounded-xl border border-[#3a4a53] bg-[#131e23] p-3">{timeline.map((event) => <OpsTimelineItem key={event.id} event={event} />)}</div> : <EmptyState title="当前阶段没有事件" description="选择其他阶段查看链路事实。" className="mt-3 rounded-xl border border-border/60 bg-card py-10" />}
           </section>
 
           <section>
@@ -140,7 +151,7 @@ function TraceDetail({ project, open, onOpenChange }: { project: GenerationTrace
             <div className="mt-3 grid gap-3 sm:grid-cols-2">
               <div className="rounded-xl border border-border/60 bg-card p-4">
                 <p className="flex items-center gap-2 text-xs font-semibold text-muted-foreground"><Play className="h-3.5 w-3.5" />队列状态</p>
-                <div className="mt-3 grid grid-cols-3 gap-2 text-center"><div><p className="text-lg font-bold text-blue-500">{project.generationQueue.running}</p><p className="text-[10px] text-muted-foreground">运行中</p></div><div><p className="text-lg font-bold text-foreground">{project.generationQueue.queued}</p><p className="text-[10px] text-muted-foreground">排队</p></div><div><p className="text-lg font-bold text-red-500">{project.generationQueue.failed}</p><p className="text-[10px] text-muted-foreground">失败</p></div></div>
+              <div className="mt-3 grid grid-cols-3 gap-2 text-center"><div><p className="text-lg font-bold text-blue-400">{project.generationQueue.running}</p><p className="text-[10px] text-muted-foreground">运行中</p></div><div><p className="text-lg font-bold text-foreground">{project.generationQueue.queued}</p><p className="text-[10px] text-muted-foreground">排队</p></div><div><p className="text-lg font-bold text-violet-300">{project.generationQueue.failed}</p><p className="text-[10px] text-muted-foreground">失败</p></div></div>
               </div>
               <div className="rounded-xl border border-border/60 bg-card p-4">
                 <p className="flex items-center gap-2 text-xs font-semibold text-muted-foreground"><Braces className="h-3.5 w-3.5" />状态机</p>
@@ -183,9 +194,23 @@ export function OpsTraceView({ data }: { data: GenerationObservabilityDashboard 
   const safePage = Math.min(page, pageCount);
   const projects = filtered.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
   const filters: Array<{ id: TraceFilter; label: string }> = [{ id: "all", label: "全部" }, { id: "error", label: "阻断" }, { id: "warning", label: "风险" }, { id: "pending", label: "运行中" }, { id: "success", label: "正常" }, { id: "unknown", label: "未知" }];
+  const completionRate = data.summary.total ? Math.round((data.summary.healthy / data.summary.total) * 100) : 0;
+  const pipeline = [
+    { label: "请求", icon: Braces },
+    { label: "规划", icon: ListChecks },
+    { label: "数据", icon: Activity },
+    { label: "工具", icon: TerminalSquare },
+    { label: "验证", icon: Play },
+    { label: "完成", icon: GitBranch },
+  ];
   return (
-    <div className="space-y-7">
-      <OpsSectionHeader eyebrow="GENERATION TRACE" title="生成链路观测" description="从请求、规划和数据获取一路追踪到产物、验证、修复与完成，定位失败发生在哪一段。" />
+    <div className="space-y-7 rounded-2xl border border-[#8f6a3d]/60 bg-[linear-gradient(145deg,#101a1f,#0b1419_58%,#171a15)] p-4 text-[#edf0f2] shadow-[inset_0_1px_0_rgba(226,180,95,.08),0_28px_80px_-40px_rgba(0,0,0,.9)] sm:p-6">
+      <section className="overflow-hidden rounded-xl border border-[#3a4a53] bg-[#172329]">
+        <div className="grid lg:grid-cols-[minmax(280px,.72fr)_minmax(0,1.28fr)]">
+          <div className="relative border-b border-[#35454e] p-6 lg:border-b-0 lg:border-r"><span className="absolute left-0 top-8 h-14 w-1 rounded-r-full bg-[#b88942]" /><p className="text-[10px] font-bold tracking-[.18em] text-[#d6a85f]">GENERATION CONTROL</p><h2 className="mt-3 text-2xl font-semibold text-slate-100">生成链路控制台</h2><p className="mt-3 text-sm leading-6 text-slate-400">把请求、执行与验证串成可追踪的事实链，先看阶段，再定位异常项目。</p><div className="mt-5 flex items-end gap-3"><strong className="text-4xl font-semibold text-cyan-300">{completionRate}%</strong><span className="pb-1 text-xs text-slate-500">健康完成率</span></div></div>
+          <div className="flex flex-col justify-center p-5 sm:p-6"><div className="relative grid grid-cols-3 gap-3 sm:grid-cols-6"><span className="absolute left-[8%] right-[8%] top-5 hidden h-px bg-[linear-gradient(90deg,#8f6a3d,#67e8f9,#8f6a3d)] opacity-55 sm:block" />{pipeline.map((stage, index) => <div key={stage.label} className="relative z-10 flex flex-col items-center text-center"><span className="flex h-10 w-10 items-center justify-center rounded-full border border-[#8f6a3d] bg-[#202d33] text-[#d6a85f]"><stage.icon className="h-4 w-4" /></span><span className="mt-2 text-xs font-medium text-slate-200">{stage.label}</span><span className="mt-0.5 text-[9px] text-slate-600">0{index + 1}</span></div>)}</div></div>
+        </div>
+      </section>
       <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <OpsMetricCard icon={<GitBranch className="h-4 w-4" />} label="纳入观测" value={data.summary.total} helper={`${data.summary.requests} 个请求 · ${data.summary.toolCalls} 次工具调用`} tone="primary" />
         <OpsMetricCard icon={<Play className="h-4 w-4" />} label="运行中" value={data.summary.running} helper="仍有 pending 阶段的项目" tone="blue" />
@@ -194,12 +219,12 @@ export function OpsTraceView({ data }: { data: GenerationObservabilityDashboard 
       </section>
       <section className="space-y-3">
         <div className="flex flex-col gap-3 sm:flex-row">
-          <div className="relative min-w-0 flex-1"><Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" /><Input value={keyword} onChange={(event) => { setKeyword(event.target.value); setPage(1); }} placeholder="搜索项目、标的、模型或请求内容" className="h-10 bg-card pl-9" aria-label="搜索生成链路" /></div>
-          <div className="flex flex-wrap gap-1.5">{filters.map((item) => <button key={item.id} type="button" onClick={() => { setFilter(item.id); setPage(1); }} className={cn("rounded-lg border px-3 py-2 text-xs font-semibold", filter === item.id ? "border-primary/30 bg-primary/10 text-primary" : "border-border/60 bg-card text-muted-foreground")}>{item.label}</button>)}</div>
+          <div className="relative min-w-0 flex-1"><Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#d8b276]" /><Input value={keyword} onChange={(event) => { setKeyword(event.target.value); setPage(1); }} placeholder="搜索项目、标的、模型或请求内容" className="h-10 border-[#6f5736]/55 bg-[#111a1f] pl-9 text-slate-100 placeholder:text-slate-500" aria-label="搜索生成链路" /></div>
+          <div className="flex flex-wrap gap-1.5">{filters.map((item) => <button key={item.id} type="button" onClick={() => { setFilter(item.id); setPage(1); }} className={cn("rounded-lg border px-3 py-2 text-xs font-semibold", filter === item.id ? "border-[#c99a58]/45 bg-[#c99a58]/10 text-[#edc47f]" : "border-[#3a4a53] bg-[#172329] text-slate-400")}>{item.label}</button>)}</div>
         </div>
         <p className="text-right text-xs text-muted-foreground">显示 {filtered.length}/{data.projects.length} 个项目</p>
       </section>
-      {projects.length ? <div className="space-y-3">{projects.map((project) => <TraceCard key={project.id} project={project} onOpen={() => { setSelected(project); setDetailOpen(true); }} />)}</div> : <EmptyState icon={<GitBranch className="h-5 w-5" />} title="没有匹配的链路" description="调整关键词或状态筛选后再试。" className="rounded-xl border border-border/60 bg-card py-16" />}
+      {projects.length ? <div className="grid gap-4 lg:grid-cols-2">{projects.map((project) => <TraceCard key={project.id} project={project} onOpen={() => { setSelected(project); setDetailOpen(true); }} />)}</div> : <EmptyState icon={<GitBranch className="h-5 w-5" />} title="没有匹配的链路" description="调整关键词或状态筛选后再试。" className="rounded-xl border border-border/60 bg-card py-16" />}
       {pageCount > 1 && <div className="flex items-center justify-between rounded-xl border border-border/60 bg-card px-4 py-3 text-sm text-muted-foreground"><span>第 {safePage}/{pageCount} 页</span><div className="flex gap-2"><Button variant="outline" size="sm" onClick={() => setPage((value) => Math.max(1, value - 1))} disabled={safePage === 1}>上一页</Button><Button variant="outline" size="sm" onClick={() => setPage((value) => Math.min(pageCount, value + 1))} disabled={safePage === pageCount}>下一页</Button></div></div>}
       <TraceDetail project={selected} open={detailOpen} onOpenChange={setDetailOpen} />
     </div>

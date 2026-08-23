@@ -240,7 +240,7 @@ function hashSkillSource(skillId) {
     const relativePath = path.relative(sourceDir, filePath).replaceAll(path.sep, '/');
     hash.update(relativePath);
     hash.update('\0');
-    hash.update(fs.readFileSync(filePath));
+    hash.update(fs.readFileSync(filePath, 'utf8').replace(/\r\n/g, '\n'));
     hash.update('\0');
   }
   return {

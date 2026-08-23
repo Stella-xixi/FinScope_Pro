@@ -3,8 +3,6 @@ import {
   inferKnownSymbols,
 } from '@/lib/domains/finance/symbol-aliases';
 
-export { stripConversationalSecurityReferenceSuffix } from '@/lib/domains/finance/query-rewrite';
-
 export type ClarificationMissingField =
   | 'target'
   | 'analysis_goal'

@@ -156,7 +156,9 @@ const child = spawn(
 
 child.on('exit', (code, signal) => {
   if (code === 0) {
-    return;
+    // npx/cmd can leave inherited Windows pipe handles attached after the
+    // Next.js worker has completed. The result is final, so exit explicitly.
+    process.exit(0);
   }
 
   console.error(

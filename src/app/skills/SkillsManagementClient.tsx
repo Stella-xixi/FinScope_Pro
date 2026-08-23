@@ -47,14 +47,18 @@ import {
   Maximize2,
   Minimize2,
   WrapText,
+  MoreVertical,
+  Plus,
+  PanelRight,
+  Bell,
+  SlidersHorizontal,
+  ChevronDown,
 } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
-import { ThemeToggle } from "@/components/ui/theme-toggle";
-import { PlatformSwitcher } from "@/components/layout/PlatformSwitcher";
 import { Textarea } from "@/components/ui/textarea";
 import { formatCompactDate as formatTime } from "@/components/quant/console-primitives";
 import {
@@ -71,6 +75,7 @@ import {
   type SourceTreeActionMenu,
   type SourceTreeActionMenuRequest,
 } from "@/components/quant/skills-source-tree";
+import SkillsMarketView from "@/components/quant/skills-market-view";
 import { SkillsVersionManagerDialog } from "@/components/quant/skills-version-manager-dialog";
 import {
   createSkillFolder,
@@ -298,6 +303,7 @@ export default function SkillsManagementClient({ initialData }: { initialData: S
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<"all" | SkillHealthStatus>("all");
   const [scopeFilter, setScopeFilter] = useState<"all" | SkillScope>("all");
+  const [typeFilter, setTypeFilter] = useState<"all" | "packaged" | "source">("all");
   const [source, setSource] = useState<SourceState | null>(null);
   const [sourceDraft, setSourceDraft] = useState("");
   const [selectedFilePath, setSelectedFilePath] = useState("SKILL.md");
@@ -337,11 +343,13 @@ export default function SkillsManagementClient({ initialData }: { initialData: S
     return payload.skills.filter((skill) => {
       if (filter !== "all" && skill.health.status !== filter) return false;
       if (scopeFilter !== "all" && skill.scope !== scopeFilter) return false;
+      if (typeFilter === "packaged" && !skill.package.exists) return false;
+      if (typeFilter === "source" && skill.package.exists) return false;
       if (!kw) return true;
       return [skill.id, skill.name, skill.version, skill.status, skill.scope, SCOPE_LABELS[skill.scope], skill.boundary, ...skill.inputs, ...skill.outputs, ...skill.scripts]
         .join(" ").toLowerCase().includes(kw);
     });
-  }, [payload.skills, query, filter, scopeFilter]);
+  }, [payload.skills, query, filter, scopeFilter, typeFilter]);
 
   const featuredSkills = useMemo(() => {
     const preferred = FEATURED_SKILL_IDS
@@ -853,11 +861,13 @@ export default function SkillsManagementClient({ initialData }: { initialData: S
   const isSkillRailHidden = isSkillListCollapsed || isStudioFocusMode;
 
   return (
-    <div className="platform-shell flex h-dvh flex-col">
+    <div className={cn("flex h-dvh flex-col", viewMode === "catalog" ? "bg-[#0a0913]" : "dark bg-[#0b1118] text-slate-200")}>
+      {viewMode !== "catalog" && (
+      <>
       {/* Top navigation */}
-      <header className="platform-header sticky top-0 z-30 flex min-h-16 shrink-0 flex-wrap items-center justify-between gap-x-2 gap-y-2 px-3 py-2 sm:flex-nowrap sm:px-5 lg:px-6">
+      <header className="sticky top-0 z-30 flex h-[54px] shrink-0 items-center justify-between border-b border-slate-700/70 bg-[#0c131b] px-4 shadow-[0_1px_0_rgba(255,255,255,0.025)]">
         <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
-          <Button variant="ghost" size="icon" asChild className="h-9 w-9 shrink-0 rounded-xl">
+          <Button variant="ghost" size="icon" asChild className="h-8 w-8 shrink-0 rounded-md text-slate-400 hover:bg-slate-800 hover:text-slate-100">
             <Link
               href="/"
               aria-label="返回首页"
@@ -868,61 +878,56 @@ export default function SkillsManagementClient({ initialData }: { initialData: S
               <ArrowLeft className="h-4 w-4" />
             </Link>
           </Button>
-          <div className="relative flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-primary text-primary-foreground shadow-[0_10px_24px_-10px_hsl(var(--primary))]">
+          <div className="relative flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-amber-400/30 bg-amber-400/10 text-amber-300">
             <Boxes className="h-4 w-4" />
-            <span className="absolute -right-1 -top-1 h-3 w-3 rounded-full bg-white/30 blur-[1px]" />
           </div>
           <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <h1 className="whitespace-nowrap text-sm font-black tracking-tight sm:text-base">Skills</h1>
-              <span className="hidden rounded-full border border-primary/20 bg-primary/10 px-2 py-0.5 text-[9px] font-black tracking-[0.16em] text-primary sm:inline-flex">
-                {viewMode === "catalog" ? "MARKET" : "STUDIO"}
+              <h1 className="whitespace-nowrap text-sm font-semibold tracking-tight text-slate-100 sm:text-base">FinScope Pro</h1>
+              <span className="hidden rounded border border-amber-400/15 bg-amber-400/10 px-1.5 py-0.5 text-[9px] font-bold tracking-[0.08em] text-amber-300 sm:inline-flex">
+                PRO
               </span>
             </div>
-            <p className="hidden truncate text-[11px] text-muted-foreground lg:block">
-              {viewMode === "catalog" ? "发现可信研究能力，组合可验证工作流" : "管理源码、版本、Diff、打包与发布"}
-            </p>
+            <p className="hidden truncate text-[10px] text-slate-500 lg:block">技能开发工作台</p>
           </div>
         </div>
 
         {/* View mode toggle */}
-        <div className="order-3 flex w-full items-center gap-1 rounded-xl border border-border/70 bg-muted/50 p-1 sm:order-none sm:w-auto">
+        <div className="ml-4 hidden h-full items-center gap-1 border-l border-slate-800 pl-4 sm:flex">
             <button
               type="button"
               onClick={() => changeViewMode("catalog")}
-              aria-pressed={viewMode === "catalog"}
+              aria-pressed={false}
               className={cn(
-                "flex h-8 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3 text-xs font-bold transition-all sm:flex-none",
-                viewMode === "catalog" ? "bg-card text-foreground shadow-sm ring-1 ring-border/50" : "text-muted-foreground hover:text-foreground"
+                "flex h-full items-center justify-center gap-1.5 whitespace-nowrap border-b-2 px-4 text-xs font-medium transition-colors",
+                "border-transparent text-slate-400 hover:text-slate-100"
               )}
             >
               <ScanSearch className="h-3.5 w-3.5" />
-              市场
+              Market 市场
             </button>
             <button
               type="button"
               onClick={() => changeViewMode("editor")}
               aria-pressed={viewMode === "editor"}
               className={cn(
-                "flex h-8 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3 text-xs font-bold transition-all sm:flex-none",
-                viewMode === "editor" ? "bg-card text-foreground shadow-sm ring-1 ring-border/50" : "text-muted-foreground hover:text-foreground"
+                "flex h-full items-center justify-center gap-1.5 whitespace-nowrap border-b-2 px-4 text-xs font-medium transition-colors",
+                viewMode === "editor" ? "border-amber-400 text-amber-300" : "border-transparent text-slate-400 hover:text-slate-100"
               )}
             >
               <Wrench className="h-3.5 w-3.5" />
-              Studio
+              Studio 技能开发
             </button>
         </div>
 
         <div className="flex items-center gap-1.5 sm:gap-2">
           {/* Stats pills */}
           <div className="hidden items-center gap-2 xl:flex">
-            <div className="flex items-center gap-1.5 rounded-full border border-border/60 bg-card/70 px-2.5 py-1 text-xs">
-              <span className="font-bold tabular-nums">{payload.totals.total}</span>
-              <span className="text-muted-foreground">核心技能</span>
+            <div className="flex items-center gap-1.5 rounded border border-slate-700 bg-slate-900/70 px-3 py-1.5 text-[11px] text-slate-400">
+              源 hash: <span className="font-mono text-slate-300">{selectedSkill?.source.sourceSha256Short ?? "registry"}</span>
             </div>
-            <div className="flex items-center gap-1.5 rounded-full border border-emerald-500/15 bg-emerald-500/10 px-2.5 py-1 text-xs text-emerald-600">
-              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-              <span className="font-bold tabular-nums">{healthyRate}% 健康</span>
+            <div className="flex items-center gap-1.5 rounded border border-slate-700 bg-slate-900/70 px-3 py-1.5 text-[11px] text-slate-400">
+              同步状态: <span className={pendingCount > 0 ? "text-amber-300" : "text-emerald-400"}>{pendingCount > 0 ? "需处理" : "已同步"}</span>
             </div>
             {pendingCount > 0 && (
               <div className="flex items-center gap-1.5 rounded-full bg-amber-500/10 px-2.5 py-1 text-xs text-amber-600">
@@ -932,211 +937,34 @@ export default function SkillsManagementClient({ initialData }: { initialData: S
             )}
           </div>
 
-          <div className="h-4 w-px bg-border hidden md:block" />
+          <Button variant="outline" size="sm" onClick={() => setIsVersionManagerOpen(true)} className="hidden h-8 border-slate-700 bg-transparent text-xs text-slate-300 hover:bg-slate-800 lg:inline-flex">版本管理</Button>
+          <div className="hidden items-center rounded border border-slate-700 bg-slate-900/70 px-3 py-1.5 font-mono text-[11px] text-slate-300 lg:flex">v{selectedSkill?.version ?? "--"}</div>
+          <Button size="sm" onClick={saveSource} disabled={isSavingSource || isLoadingSource || !sourceDirty} className="h-8 bg-amber-300 px-4 text-xs font-semibold text-slate-950 hover:bg-amber-200">保存</Button>
+          <Bell className="hidden h-4 w-4 text-slate-500 xl:block" />
 
-          <PlatformSwitcher beforeNavigate={() => confirmUnsavedNavigation()} />
-
-          <ThemeToggle compact />
-
-          <Button variant="ghost" size="icon" onClick={refreshDashboard} className="h-9 w-9 rounded-xl" aria-label="刷新技能状态" title="刷新技能状态">
+          <Button variant="ghost" size="icon" onClick={refreshDashboard} className="h-8 w-8 rounded-md text-slate-400 hover:bg-slate-800 hover:text-slate-100" aria-label="刷新技能状态" title="刷新技能状态">
             <RefreshCcw className="h-3.5 w-3.5" />
           </Button>
         </div>
       </header>
+      </>
+      )}
 
       {/* Main content */}
       {viewMode === "catalog" ? (
-        <main className="platform-content flex-1 overflow-y-auto" role="main">
-          <div className="mx-auto w-full max-w-[1520px] space-y-8 px-3 py-4 sm:px-6 sm:py-6 lg:px-8 lg:py-8">
-            {/* Market overview */}
-            <section className="border-y border-border/70 bg-card/45">
-              <div className="grid gap-5 px-1 py-6 sm:px-2 sm:py-7 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end lg:gap-10">
-                <div className="min-w-0">
-                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-medium text-muted-foreground">
-                    <span className={cn("h-2 w-2 rounded-full", pendingCount > 0 ? "bg-amber-500" : "bg-emerald-500")} />
-                    <span>{pendingCount > 0 ? `${pendingCount} 项需要处理` : "能力注册表运行正常"}</span>
-                    <span aria-hidden="true" className="text-border">/</span>
-                    <span>最近扫描 {formatTime(payload.generatedAt)}</span>
-                  </div>
-                  <h1 className="mt-3 text-2xl font-bold tracking-[-0.025em] text-foreground sm:text-3xl">Skills Market</h1>
-                  <p className="mt-2 max-w-3xl text-sm leading-6 text-muted-foreground">
-                    浏览和维护 FinScope Pro 的研究能力。每个 Skill 都提供适用边界、输入输出、验证规则与交付状态。
-                  </p>
-                </div>
-                <div className="flex flex-col gap-2 sm:flex-row lg:justify-end">
-                  <Button
-                    className="h-10 gap-2 rounded-lg px-4 font-semibold shadow-none"
-                    onClick={() => document.getElementById("skill-catalog")?.scrollIntoView({ behavior: "smooth", block: "start" })}
-                  >
-                    浏览全部技能
-                    <ArrowRight className="h-4 w-4" />
-                  </Button>
-                  <Button variant="outline" className="h-10 gap-2 rounded-lg bg-background px-4 font-semibold shadow-none" onClick={() => changeViewMode("editor")}>
-                    <Wrench className="h-4 w-4" />
-                    打开 Studio
-                  </Button>
-                </div>
-              </div>
-
-              <dl className="grid grid-cols-2 border-t border-border/70 sm:grid-cols-4">
-                <div className="px-3 py-4 sm:px-5">
-                  <dt className="text-xs text-muted-foreground">可用技能</dt>
-                  <dd className="mt-1 text-xl font-semibold tabular-nums text-foreground">{payload.totals.ok}<span className="ml-1 text-xs font-normal text-muted-foreground">/ {payload.totals.total}</span></dd>
-                </div>
-                <div className="border-l border-border/70 px-3 py-4 sm:px-5">
-                  <dt className="text-xs text-muted-foreground">稳定版本</dt>
-                  <dd className="mt-1 text-xl font-semibold tabular-nums text-foreground">{payload.totals.stable}</dd>
-                </div>
-                <div className="border-t border-border/70 px-3 py-4 sm:border-l sm:border-t-0 sm:px-5">
-                  <dt className="text-xs text-muted-foreground">交付包就绪</dt>
-                  <dd className="mt-1 text-xl font-semibold tabular-nums text-foreground">{packagedCount}</dd>
-                </div>
-                <div className="border-l border-t border-border/70 px-3 py-4 sm:border-t-0 sm:px-5">
-                  <dt className="text-xs text-muted-foreground">验证规则</dt>
-                  <dd className="mt-1 text-xl font-semibold tabular-nums text-foreground">{validationRuleCount}</dd>
-                </div>
-              </dl>
-            </section>
-
-            {/* Curated skills */}
-            <section aria-labelledby="featured-skills-title">
-              <div className="mb-4 flex items-end justify-between gap-4">
-                <div>
-                  <p className="text-[10px] font-black tracking-[0.18em] text-primary">CURATED CAPABILITIES</p>
-                  <h2 id="featured-skills-title" className="mt-1 text-xl font-black tracking-tight text-foreground sm:text-2xl">精选能力</h2>
-                  <p className="mt-1 text-sm text-muted-foreground">覆盖当前最关键的数据、体验与看板交付链路。</p>
-                </div>
-                <span className="hidden items-center gap-1.5 text-xs font-semibold text-muted-foreground sm:inline-flex"><Sparkles className="h-3.5 w-3.5 text-primary" />基于项目核心链路精选</span>
-              </div>
-              <div className="grid gap-3 lg:grid-cols-3">
-                {featuredSkills.map((skill, index) => {
-                  const Icon = SKILL_ICONS[skill.id] ?? Package;
-                  const colors = SKILL_COLORS[skill.id] ?? { bg: "bg-slate-50", ring: "ring-slate-100", text: "text-slate-600" };
-                  const readiness = getSkillReadiness(skill);
-                  return (
-                    <button
-                      key={skill.id}
-                      type="button"
-                      onClick={() => { setCatalogDialogTab("features"); setCatalogSelectedId(skill.id); }}
-                      className="group relative overflow-hidden rounded-2xl border border-border/70 bg-card p-5 text-left shadow-[0_18px_45px_-38px_hsl(var(--shadow-color)/0.65)] transition-all hover:-translate-y-1 hover:border-primary/25 hover:shadow-[0_26px_55px_-34px_hsl(var(--primary)/0.35)]"
-                    >
-                      <div className="absolute right-4 top-3 text-[40px] font-black leading-none text-muted/60" aria-hidden="true">0{index + 1}</div>
-                      <div className="relative flex items-start gap-4">
-                        <span className={cn("flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl ring-1", colors.bg, colors.ring)}><Icon className={cn("h-5 w-5", colors.text)} /></span>
-                        <div className="min-w-0 flex-1 pr-8">
-                          <div className="flex items-center gap-2"><SkillScopeBadge scope={skill.scope} /><span className="text-[10px] font-bold text-emerald-600">{readiness.percentage}% 就绪</span></div>
-                          <h3 className="mt-2 truncate text-base font-black text-foreground">{skill.name}</h3>
-                          <p className="mt-1 line-clamp-2 text-xs leading-5 text-muted-foreground">{skill.boundary}</p>
-                        </div>
-                      </div>
-                      <div className="relative mt-4 flex items-center gap-3 border-t border-border/60 pt-3 text-[11px] text-muted-foreground">
-                        <span>v{skill.version}</span><span>{skill.validation.length} 条验证</span><span>{skill.source.fileCount} 个文件</span>
-                        <ArrowUpRight className="ml-auto h-4 w-4 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-            </section>
-
-            {/* Search and catalog */}
-            <section id="skill-catalog" className="scroll-mt-4" aria-labelledby="skill-catalog-title">
-              <div className="rounded-[24px] border border-border/70 bg-card/80 p-4 shadow-[0_18px_50px_-42px_hsl(var(--shadow-color)/0.55)] backdrop-blur sm:p-5">
-                <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-                  <div>
-                    <p className="text-[10px] font-black tracking-[0.18em] text-primary">EXPLORE THE REGISTRY</p>
-                    <h2 id="skill-catalog-title" className="mt-1 text-xl font-black tracking-tight text-foreground sm:text-2xl">探索全部技能</h2>
-                    <p className="mt-1 text-sm text-muted-foreground">按能力域与运行状态快速找到合适的工作流组件。</p>
-                  </div>
-                  <div className="relative w-full lg:w-[390px]">
-                    <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                    <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="搜索名称、能力、输入输出或脚本…" aria-label="搜索 Skills Market" className="h-11 rounded-xl border-border/70 bg-background/80 pl-10 pr-4 text-sm shadow-sm" />
-                  </div>
-                </div>
-
-                <div className="mt-5 space-y-3 border-t border-border/60 pt-4">
-                  <div className="platform-nav-scroll flex items-center gap-1 overflow-x-auto pb-1">
-                    <span className="mr-2 shrink-0 text-[10px] font-black tracking-[0.12em] text-muted-foreground">状态</span>
-                    {FILTER_CHIPS.map((chip) => {
-                      const isActive = filter === chip.id;
-                      return (
-                        <button key={chip.id} type="button" onClick={() => setFilter(chip.id)} className={cn("flex shrink-0 items-center gap-1 rounded-lg px-3 py-1.5 text-xs font-bold transition-all", isActive ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:bg-muted hover:text-foreground")}>
-                          {chip.icon && <chip.icon className="h-3 w-3" />}{chip.label}
-                        </button>
-                      );
-                    })}
-                  </div>
-                  <div className="platform-nav-scroll flex items-center gap-1 overflow-x-auto pb-1">
-                    <span className="mr-2 shrink-0 text-[10px] font-black tracking-[0.12em] text-muted-foreground">能力域</span>
-                    {SCOPE_CHIPS.map((chip) => {
-                      const isActive = scopeFilter === chip.id;
-                      return <button key={chip.id} type="button" onClick={() => setScopeFilter(chip.id)} className={cn("shrink-0 rounded-lg px-3 py-1.5 text-xs font-bold transition-all", isActive ? "bg-foreground text-background" : "text-muted-foreground hover:bg-muted hover:text-foreground")}>{chip.label}</button>;
-                    })}
-                    <span className="ml-auto shrink-0 pl-4 text-xs font-semibold tabular-nums text-muted-foreground">{filteredSkills.length} / {payload.totals.total}</span>
-                  </div>
-                </div>
-              </div>
-
-              <div className="mt-5 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-                {filteredSkills.map((skill) => {
-                  const Icon = SKILL_ICONS[skill.id] ?? Package;
-                  const colors = SKILL_COLORS[skill.id] ?? { bg: "bg-slate-50", ring: "ring-slate-100", text: "text-slate-600" };
-                  const config = statusConfig[skill.health.status];
-                  const StatusIcon = config.icon;
-                  const readiness = getSkillReadiness(skill);
-                  const highlights = getSkillHighlights(skill);
-                  return (
-                    <button
-                      key={skill.id}
-                      type="button"
-                      aria-label={`查看 ${skill.name} 技能详情`}
-                      onClick={() => { setCatalogDialogTab("features"); setCatalogSelectedId(skill.id); }}
-                      className={cn("group relative flex min-h-[270px] flex-col overflow-hidden rounded-[20px] border bg-card p-5 text-left shadow-[0_16px_46px_-40px_hsl(var(--shadow-color)/0.7)] transition-all hover:-translate-y-1 hover:border-primary/25 hover:shadow-[0_28px_60px_-38px_hsl(var(--primary)/0.35)]", catalogSkill?.id === skill.id ? "border-primary/35 ring-2 ring-primary/10" : "border-border/70")}
-                    >
-                      <span className="absolute inset-x-0 top-0 h-0.5 origin-left scale-x-0 bg-gradient-to-r from-primary via-orange-400 to-transparent transition-transform duration-300 group-hover:scale-x-100" aria-hidden="true" />
-                      <div className="flex items-start justify-between gap-4">
-                        <span className={cn("flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl ring-1 transition-transform duration-300 group-hover:scale-105", colors.bg, colors.ring)}><Icon className={cn("h-5 w-5", colors.text)} /></span>
-                        <span className={cn("inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[10px] font-bold", config.bg, config.text, config.border)}><StatusIcon className="h-3 w-3" />{statusLabels[skill.health.status]}</span>
-                      </div>
-                      <div className="mt-4 flex min-w-0 items-center gap-2">
-                        <SkillScopeBadge scope={skill.scope} />
-                        <span className="truncate font-mono text-[10px] text-muted-foreground">{skill.id}</span>
-                      </div>
-                      <h3 className="mt-2 text-lg font-black tracking-tight text-foreground">{skill.name}</h3>
-                      <p className="mt-1.5 line-clamp-2 text-sm leading-6 text-muted-foreground">{skill.boundary}</p>
-                      {highlights.length > 0 && (
-                        <div className="mt-4 flex flex-wrap gap-1.5">
-                          {highlights.map((item) => <span key={item} className="max-w-full truncate rounded-md bg-muted/70 px-2 py-1 text-[10px] font-medium text-muted-foreground">{item}</span>)}
-                        </div>
-                      )}
-                      <div className="mt-auto flex items-end gap-4 border-t border-border/60 pt-4">
-                        <div className="min-w-0 flex-1">
-                          <div className="flex items-center justify-between text-[10px] font-bold text-muted-foreground"><span>交付就绪度</span><span className="tabular-nums text-foreground">{readiness.completed}/{readiness.total}</span></div>
-                          <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-muted"><span className="block h-full rounded-full bg-gradient-to-r from-primary to-orange-400" style={{ width: `${readiness.percentage}%` }} /></div>
-                        </div>
-                        <span className="flex items-center gap-1 text-xs font-bold text-foreground">查看能力<ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" /></span>
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-
-              {filteredSkills.length === 0 && (
-                <div className="mt-5 rounded-2xl border border-dashed border-border bg-card/60"><EmptyState title="没有匹配的技能" description="尝试其他关键词，或清除当前状态与能力域筛选。" className="mx-auto max-w-sm border-0 py-16" /></div>
-              )}
-            </section>
-
-            <section className="flex flex-col gap-4 rounded-[22px] border border-border/70 bg-foreground px-5 py-6 text-background sm:flex-row sm:items-center sm:justify-between sm:px-7">
-              <div className="flex items-start gap-4">
-                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-background/10"><Rocket className="h-5 w-5" /></span>
-                <div><p className="text-[10px] font-black tracking-[0.16em] text-background/60">BUILD WITH CONFIDENCE</p><h2 className="mt-1 text-lg font-black">需要调整技能边界或发布新版本？</h2><p className="mt-1 text-sm text-background/65">进入 Studio 管理源码、验证差异、打包并发布。</p></div>
-              </div>
-              <Button variant="secondary" className="h-10 shrink-0 gap-2 rounded-xl font-bold" onClick={() => changeViewMode("editor")}><Layers3 className="h-4 w-4" />打开 Skills Studio</Button>
-            </section>
-          </div>
-        </main>
+        <SkillsMarketView
+          data={payload}
+          query={query}
+          filter={filter}
+          scopeFilter={scopeFilter}
+          onQueryChange={setQuery}
+          onFilterChange={setFilter}
+          onScopeFilterChange={setScopeFilter}
+          onSelectSkill={(skill) => { setCatalogDialogTab("features"); setCatalogSelectedId(skill.id); }}
+          onOpenStudio={() => changeViewMode("editor")}
+        />
       ) : (
-      <div className="platform-content relative flex flex-1 overflow-hidden" role="main">
+      <div className="relative flex flex-1 gap-[3px] overflow-hidden bg-[#05090d] p-[3px] pt-0" role="main">
         {isSkillListCollapsed && !isStudioFocusMode && (
           <Button
             type="button"
@@ -1154,7 +982,7 @@ export default function SkillsManagementClient({ initialData }: { initialData: S
         {/* ── Left: Skill List ───────────────────────────────── */}
         <aside
           className={cn(
-            "relative hidden shrink-0 flex-col border-r border-border/60 bg-card transition-all duration-300 ease-out md:flex",
+            "relative hidden shrink-0 flex-col overflow-hidden rounded-sm border border-slate-700/80 bg-[#0d151e] transition-all duration-300 ease-out md:flex",
             isSkillRailHidden
               ? "min-w-0 -translate-x-4 overflow-hidden border-r-0 opacity-0 pointer-events-none"
               : "translate-x-0 opacity-100"
@@ -1163,7 +991,11 @@ export default function SkillsManagementClient({ initialData }: { initialData: S
           aria-hidden={isSkillRailHidden}
         >
           {/* Search + filter */}
-          <div className="border-b border-border/40 p-3 space-y-2.5">
+          <div className="space-y-3 border-b border-slate-700/70 p-4">
+            <div className="flex items-center justify-between pb-1">
+              <h2 className="text-[13px] font-semibold text-slate-200">技能资源</h2>
+              <button type="button" className="text-slate-500 hover:text-slate-200" aria-label="更多技能操作"><MoreVertical className="h-4 w-4" /></button>
+            </div>
             <div className="flex items-center gap-2">
               <div className="relative min-w-0 flex-1">
                 <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
@@ -1171,23 +1003,47 @@ export default function SkillsManagementClient({ initialData }: { initialData: S
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   aria-label="搜索 Studio Skills"
-                  placeholder="搜索 skill..."
-                  className="h-8 border-border/60 bg-muted/30 pl-8 text-sm"
+                  placeholder="搜索技能、标签、描述"
+                  className="h-9 rounded-md border-slate-700 bg-[#0a1119] pl-8 text-xs text-slate-200 placeholder:text-slate-600"
                 />
               </div>
               <Button
                 type="button"
                 variant="ghost"
                 size="sm"
-                onClick={() => setIsSkillListCollapsed(true)}
-                className="h-8 w-8 shrink-0 p-0 text-muted-foreground hover:text-foreground"
-                aria-label="收起列表"
-                title="收起列表"
+                className="h-9 w-9 shrink-0 border border-slate-700 bg-[#0a1119] p-0 text-slate-400 hover:bg-slate-800 hover:text-slate-100"
+                aria-label="技能筛选"
+                title="技能筛选"
               >
-                <PanelLeftClose className="h-4 w-4" />
+                <SlidersHorizontal className="h-3.5 w-3.5" />
               </Button>
             </div>
-            <div className="flex gap-1">
+            <div className="grid grid-cols-3 gap-2">
+              <label className="relative">
+                <span className="sr-only">能力域</span>
+                <select value={scopeFilter} onChange={(event) => setScopeFilter(event.target.value as "all" | SkillScope)} className="h-8 w-full appearance-none rounded-md border border-slate-700 bg-[#111b25] px-2 pr-6 text-[11px] text-slate-300 outline-none hover:border-slate-600 focus:border-amber-400/60">
+                  {SCOPE_CHIPS.map((chip) => <option key={chip.id} value={chip.id}>{chip.label}</option>)}
+                </select>
+                <ChevronDown className="pointer-events-none absolute right-2 top-1/2 h-3 w-3 -translate-y-1/2 text-slate-500" />
+              </label>
+              <label className="relative">
+                <span className="sr-only">资源类型</span>
+                <select value={typeFilter} onChange={(event) => setTypeFilter(event.target.value as typeof typeFilter)} className="h-8 w-full appearance-none rounded-md border border-slate-700 bg-[#111b25] px-2 pr-6 text-[11px] text-slate-300 outline-none hover:border-slate-600 focus:border-amber-400/60">
+                  <option value="all">全部类型</option>
+                  <option value="packaged">已打包</option>
+                  <option value="source">仅源码</option>
+                </select>
+                <ChevronDown className="pointer-events-none absolute right-2 top-1/2 h-3 w-3 -translate-y-1/2 text-slate-500" />
+              </label>
+              <label className="relative">
+                <span className="sr-only">同步状态</span>
+                <select value={filter} onChange={(event) => setFilter(event.target.value as "all" | SkillHealthStatus)} className="h-8 w-full appearance-none rounded-md border border-slate-700 bg-[#111b25] px-2 pr-6 text-[11px] text-slate-300 outline-none hover:border-slate-600 focus:border-amber-400/60">
+                  {FILTER_CHIPS.map((chip) => <option key={chip.id} value={chip.id}>{chip.id === "all" ? "全部状态" : chip.label}</option>)}
+                </select>
+                <ChevronDown className="pointer-events-none absolute right-2 top-1/2 h-3 w-3 -translate-y-1/2 text-slate-500" />
+              </label>
+            </div>
+            <div className="grid grid-cols-4 gap-1">
               {FILTER_CHIPS.map((chip) => {
                 const isActive = filter === chip.id;
                 return (
@@ -1196,10 +1052,10 @@ export default function SkillsManagementClient({ initialData }: { initialData: S
                     type="button"
                     onClick={() => setFilter(chip.id)}
                     className={cn(
-                      "flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium transition-all",
+                      "flex items-center justify-center gap-1 rounded-md border px-1.5 py-1.5 text-[10px] font-medium transition-all",
                       isActive
-                        ? "bg-primary/10 text-primary ring-1 ring-primary/20"
-                        : "text-muted-foreground hover:bg-muted/60 hover:text-foreground"
+                        ? "border-amber-400/30 bg-amber-400/10 text-amber-300"
+                        : "border-slate-700/70 text-slate-400 hover:bg-slate-800 hover:text-slate-200"
                     )}
                   >
                     {chip.icon && <chip.icon className="h-3 w-3" />}
@@ -1208,7 +1064,7 @@ export default function SkillsManagementClient({ initialData }: { initialData: S
                 );
               })}
             </div>
-            <div className="flex flex-wrap gap-1">
+            <div className="flex flex-wrap gap-1.5">
               {SCOPE_CHIPS.map((chip) => {
                 const isActive = scopeFilter === chip.id;
                 return (
@@ -1217,10 +1073,10 @@ export default function SkillsManagementClient({ initialData }: { initialData: S
                     type="button"
                     onClick={() => setScopeFilter(chip.id)}
                     className={cn(
-                      "rounded-md px-2 py-1 text-xs font-medium transition-all",
+                      "rounded-md border border-slate-700/70 px-2.5 py-1 text-[10px] font-medium transition-all",
                       isActive
-                        ? "bg-primary/10 text-primary ring-1 ring-primary/20"
-                        : "text-muted-foreground hover:bg-muted/60 hover:text-foreground"
+                        ? "border-amber-400/30 bg-amber-400/10 text-amber-300"
+                        : "text-slate-500 hover:bg-slate-800 hover:text-slate-200"
                     )}
                   >
                     {chip.label}
@@ -1231,7 +1087,7 @@ export default function SkillsManagementClient({ initialData }: { initialData: S
           </div>
 
           {/* Skill cards */}
-          <div className="flex-1 overflow-y-auto p-2 space-y-1">
+          <div className="flex-1 space-y-2 overflow-y-auto p-3">
             {filteredSkills.map((skill) => {
               const active = selectedSkill?.id === skill.id;
               const config = statusConfig[skill.health.status];
@@ -1242,15 +1098,15 @@ export default function SkillsManagementClient({ initialData }: { initialData: S
                   type="button"
                   onClick={() => selectSkill(skill.id)}
                   className={cn(
-                    "w-full rounded-xl border p-3 text-left transition-all",
+                    "w-full rounded-lg border px-3 py-3 text-left transition-all",
                     active
-                      ? "border-primary/25 bg-primary/5 shadow-sm shadow-primary/5"
-                      : "border-transparent hover:border-border/60 hover:bg-muted/30"
+                      ? "border-amber-400/70 bg-gradient-to-br from-amber-400/[0.08] to-transparent shadow-[inset_2px_0_0_#f5c76a]"
+                      : "border-slate-700/70 bg-[#101923] hover:border-slate-600 hover:bg-[#14202c]"
                   )}
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0 flex-1">
-                      <p className={cn("truncate text-sm font-semibold", active ? "text-primary" : "text-foreground")}>
+                      <p className={cn("truncate text-sm font-semibold", active ? "text-slate-100" : "text-slate-200")}>
                         {skill.name}
                       </p>
                       <div className="mt-1 flex min-w-0 items-center gap-1.5">
@@ -1263,7 +1119,7 @@ export default function SkillsManagementClient({ initialData }: { initialData: S
                       {statusLabels[skill.health.status]}
                     </span>
                   </div>
-                  <div className="mt-2 flex items-center gap-2 text-[11px] text-muted-foreground">
+                  <div className="mt-2 flex items-center gap-2 text-[10px] text-slate-500">
                     <span className="flex items-center gap-1">
                       <GitBranch className="h-3 w-3" />
                       v{skill.version}
@@ -1274,9 +1130,8 @@ export default function SkillsManagementClient({ initialData }: { initialData: S
                     <span>{skill.source.fileCount} 文件</span>
                   </div>
                   {skill.health.missing.length > 0 && (
-                    <div className="mt-2 flex items-center gap-1 text-[10px] text-amber-600">
-                      <TriangleAlert className="h-3 w-3" />
-                      需处理: {skill.health.missing.slice(0, 2).join(", ")}
+                    <div className="mt-2 truncate font-mono text-[9px] text-amber-400/80">
+                      source_hash: {skill.source.sourceSha256Short}
                     </div>
                   )}
                 </button>
@@ -1285,6 +1140,12 @@ export default function SkillsManagementClient({ initialData }: { initialData: S
             {filteredSkills.length === 0 && (
               <EmptyState title="没有匹配的 skill" description="尝试其他关键词或清除筛选" className="mx-1 border-0 py-8" />
             )}
+          </div>
+
+          <div className="border-t border-slate-700/70 p-3">
+            <button type="button" onClick={() => changeViewMode("catalog")} className="flex h-10 w-full items-center justify-center gap-2 rounded-md border border-amber-400/25 bg-amber-400/[0.06] text-xs font-semibold text-amber-300 transition-colors hover:bg-amber-400/10">
+              <Plus className="h-4 w-4" /> 新建技能
+            </button>
           </div>
 
           {/* Resize handle */}
@@ -1315,7 +1176,7 @@ export default function SkillsManagementClient({ initialData }: { initialData: S
         </aside>
 
         {/* ── Right: Editor Area ──────────────────────────────── */}
-        <div className={cn("flex min-w-0 flex-1 flex-col overflow-hidden transition-[padding] duration-300", isSkillListCollapsed && !isStudioFocusMode && "md:pl-12")}>
+        <div className={cn("flex min-w-0 flex-1 flex-col overflow-hidden rounded-sm border border-slate-700/80 bg-[#0d151e] transition-[padding] duration-300", isSkillListCollapsed && !isStudioFocusMode && "md:pl-12")}>
           {selectedSkill ? (
             <>
               <div className="platform-nav-scroll flex shrink-0 gap-2 overflow-x-auto border-b border-border/50 bg-card/70 px-3 py-2 md:hidden">
@@ -1331,7 +1192,7 @@ export default function SkillsManagementClient({ initialData }: { initialData: S
                 ))}
               </div>
               {/* Skill overview bar */}
-              <div className="flex flex-wrap items-center gap-2 border-b border-border/40 bg-card/50 px-3 py-2.5 backdrop-blur sm:gap-3 sm:px-4">
+              <div className="hidden flex-wrap items-center gap-2 border-b border-slate-700/70 bg-[#0d151e] px-3 py-2.5 sm:gap-3 sm:px-4">
                 <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-2.5">
                   <div className="flex h-7 w-7 items-center justify-center rounded-md bg-primary/10">
                     <Code2 className="h-3.5 w-3.5 text-primary" />
@@ -1379,10 +1240,10 @@ export default function SkillsManagementClient({ initialData }: { initialData: S
               {/* File tree + Editor */}
               <div className="flex flex-1 overflow-hidden">
                 {/* File tree panel */}
-                <div className={cn("hidden w-[260px] shrink-0 flex-col border-r border-border/40 bg-muted/20 lg:flex", (isFileTreeCollapsed || isStudioFocusMode) && "lg:hidden")}>
-                  <div className="flex items-center justify-between border-b border-border/40 px-3 py-2">
-                    <div className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
-                      <FolderTree className="h-3.5 w-3.5" /> 文件清单
+                <div className={cn("hidden w-[245px] shrink-0 flex-col border-r border-slate-700/70 bg-[#0d151e] lg:flex", (isFileTreeCollapsed || isStudioFocusMode) && "lg:hidden")}>
+                  <div className="flex h-11 items-center justify-between border-b border-slate-700/70 px-3">
+                    <div className="flex items-center gap-1.5 text-[13px] font-semibold text-slate-200">
+                      <FolderTree className="h-3.5 w-3.5 text-amber-300" /> 文件
                     </div>
                     <div className="flex items-center gap-0.5">
                       <Button variant="ghost" size="sm" className="h-6 w-6 p-0" onClick={() => createSourceFile()} aria-label="新建文件" title="新建文件">
@@ -1396,10 +1257,10 @@ export default function SkillsManagementClient({ initialData }: { initialData: S
                       </Button>
                     </div>
                   </div>
-                  <div className="border-b border-border/40 p-2">
+                  <div className="border-b border-slate-700/60 p-2">
                     <div className="relative">
                       <Search className="pointer-events-none absolute left-2 top-1/2 h-3 w-3 -translate-y-1/2 text-muted-foreground" />
-                      <Input value={sourceFileQuery} onChange={(e) => setSourceFileQuery(e.target.value)} placeholder="搜索文件..." aria-label="搜索 Skill 文件" className="h-7 border-border/60 bg-card pl-7 text-xs" />
+                      <Input value={sourceFileQuery} onChange={(e) => setSourceFileQuery(e.target.value)} placeholder="搜索文件 (Ctrl+K)" aria-label="搜索 Skill 文件" className="h-8 rounded border-slate-700 bg-[#091018] pl-7 text-xs text-slate-200 placeholder:text-slate-600" />
                     </div>
                   </div>
                   <div className="flex-1 overflow-y-auto p-1.5">
@@ -1419,27 +1280,26 @@ export default function SkillsManagementClient({ initialData }: { initialData: S
                 </div>
 
                 {/* Editor panel */}
-                <div className="flex min-w-0 flex-1 flex-col bg-card">
-                  <div className="flex min-h-10 items-center gap-1.5 border-b border-border/40 px-2 py-1.5 text-xs text-muted-foreground sm:gap-2 sm:px-3">
+                <div className="flex min-w-0 flex-1 flex-col bg-[#0b121a]">
+                  <div className="flex h-11 min-h-11 items-stretch gap-0 border-b border-slate-700/70 bg-[#0d151e] text-xs text-slate-400">
                     <Button
                       variant="ghost"
                       size="icon"
                       onClick={() => setIsFileTreeCollapsed((value) => !value)}
                       disabled={isStudioFocusMode}
-                      className="hidden h-7 w-7 lg:inline-flex"
+                      className="mx-2 hidden h-7 w-7 self-center lg:inline-flex"
                       aria-label={isFileTreeCollapsed ? "展开文件树" : "收起文件树"}
                       title={isFileTreeCollapsed ? "展开文件树" : "收起文件树"}
                     >
                       {isFileTreeCollapsed ? <PanelLeftOpen className="h-3.5 w-3.5" /> : <PanelLeftClose className="h-3.5 w-3.5" />}
                     </Button>
-                    <span className="min-w-0 truncate font-mono">{source?.filePath ?? selectedFilePath}</span>
-                    {source && <span className="text-border">·</span>}
-                    {source && <span>{formatBytes(source.size)}</span>}
-                    {source?.updatedAt && <><span className="hidden text-border sm:inline">·</span><span className="hidden sm:inline">{formatTime(source.updatedAt)}</span></>}
-                    <span className="hidden text-border md:inline">·</span>
-                    <span className="hidden tabular-nums md:inline">{editorStats.lines} 行</span>
-                    <span className="hidden tabular-nums xl:inline">{editorStats.characters.toLocaleString()} 字符</span>
-                    <div className="ml-auto flex items-center gap-0.5">
+                    <div className="flex min-w-[150px] max-w-[260px] items-center gap-2 border-x border-slate-700/70 border-b-2 border-b-amber-300 bg-[#111b25] px-3 font-mono text-slate-200">
+                      <FileText className="h-3.5 w-3.5 shrink-0 text-amber-300" />
+                      <span className="min-w-0 truncate">{source?.filePath ?? selectedFilePath}</span>
+                      {sourceDirty && <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-amber-300" title="未保存" />}
+                    </div>
+                    <button type="button" onClick={() => createSourceFile()} className="flex w-10 items-center justify-center border-r border-slate-700/70 text-slate-500 hover:bg-slate-800 hover:text-slate-200" aria-label="新建文件"><Plus className="h-4 w-4" /></button>
+                    <div className="ml-auto flex items-center gap-0.5 px-2">
                       <Button
                         variant={isEditorWrapping ? "secondary" : "ghost"}
                         size="icon"
@@ -1470,9 +1330,9 @@ export default function SkillsManagementClient({ initialData }: { initialData: S
                   {isLoadingSource ? (
                     <div className="flex-1 p-4"><Skeleton className="h-full w-full rounded-lg" /></div>
                   ) : (
-                    <div className="flex min-h-0 flex-1 overflow-hidden bg-muted/20">
-                      <div className="min-w-0 flex-1 p-0 sm:p-3">
-                        <div className={cn("mx-auto h-full w-full overflow-hidden border-border/60 bg-card shadow-sm sm:rounded-xl sm:border", isStudioFocusMode ? "max-w-[1440px]" : "max-w-[1120px]")}>
+                    <div className="flex min-h-0 flex-1 overflow-hidden bg-[#0b121a]">
+                      <div className="min-w-0 flex-1 p-0">
+                        <div className={cn("mx-auto h-full w-full overflow-hidden bg-[#0b121a]", isStudioFocusMode ? "max-w-[1440px]" : "max-w-[1120px]")}>
                           <Textarea
                             ref={editorTextareaRef}
                             value={sourceDraft}
@@ -1485,7 +1345,7 @@ export default function SkillsManagementClient({ initialData }: { initialData: S
                             }}
                             wrap={isEditorWrapping ? "soft" : "off"}
                             spellCheck={false}
-                            className={cn("h-full min-h-0 resize-none rounded-none border-0 bg-card px-5 py-4 font-mono text-[13px] leading-6 shadow-none focus-visible:ring-0 sm:px-7 sm:py-6", isEditorWrapping ? "whitespace-pre-wrap" : "whitespace-pre")}
+                            className={cn("h-full min-h-0 resize-none rounded-none border-0 bg-[#0b121a] px-7 py-6 font-mono text-[13px] leading-6 text-slate-300 shadow-none caret-amber-300 focus-visible:ring-0", isEditorWrapping ? "whitespace-pre-wrap" : "whitespace-pre")}
                             placeholder="选择一个可编辑文件..."
                             aria-label="Skill 源码编辑器"
                           />
@@ -1493,10 +1353,10 @@ export default function SkillsManagementClient({ initialData }: { initialData: S
                       </div>
 
                       {!isStudioFocusMode && documentOutline.length > 0 && (
-                        <aside className="hidden w-[240px] shrink-0 flex-col border-l border-border/50 bg-card/75 2xl:flex" aria-label="文档大纲">
-                          <div className="flex h-10 items-center justify-between border-b border-border/50 px-3">
-                            <span className="flex items-center gap-1.5 text-xs font-bold text-foreground"><ListTree className="h-3.5 w-3.5 text-primary" />文档大纲</span>
-                            <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] font-semibold tabular-nums text-muted-foreground">{documentOutline.length}</span>
+                        <aside className="hidden w-[250px] shrink-0 flex-col border-l border-slate-700/70 bg-[#0d151e] xl:flex" aria-label="文档大纲">
+                          <div className="flex h-11 items-center justify-between border-b border-slate-700/70 px-3">
+                            <span className="flex items-center gap-1.5 text-[13px] font-semibold text-slate-200"><ListTree className="h-3.5 w-3.5 text-amber-300" />文档大纲</span>
+                            <div className="flex items-center gap-2 text-slate-500"><PanelRight className="h-3.5 w-3.5" /><MoreVertical className="h-3.5 w-3.5" /></div>
                           </div>
                           <nav className="flex-1 overflow-y-auto p-2">
                             {documentOutline.map((heading) => (
@@ -1504,7 +1364,7 @@ export default function SkillsManagementClient({ initialData }: { initialData: S
                                 key={`${heading.offset}-${heading.text}`}
                                 type="button"
                                 onClick={() => jumpToDocumentHeading(heading.offset, heading.lineIndex)}
-                                className="block w-full truncate rounded-lg py-1.5 pr-2 text-left text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                                className="block w-full truncate border-l border-slate-700 py-1.5 pr-2 text-left text-xs text-slate-400 transition-colors hover:border-amber-300 hover:bg-amber-300/[0.06] hover:text-amber-200"
                                 style={{ paddingLeft: `${8 + (heading.level - 1) * 14}px` }}
                                 title={heading.text}
                               >
@@ -1512,11 +1372,18 @@ export default function SkillsManagementClient({ initialData }: { initialData: S
                               </button>
                             ))}
                           </nav>
-                          <div className="border-t border-border/50 px-3 py-2 text-[10px] leading-4 text-muted-foreground">点击标题可定位 · Ctrl / ⌘ + S 保存</div>
+                          <div className="border-t border-slate-700/60 px-3 py-2 text-[10px] leading-4 text-slate-500">点击标题可定位 · Ctrl / ⌘ + S 保存</div>
                         </aside>
                       )}
                     </div>
                   )}
+                  <div className="flex h-7 shrink-0 items-center justify-end gap-3 border-t border-slate-700/70 bg-[#0d151e] px-3 font-mono text-[10px] text-slate-500">
+                    <span>行 {editorStats.lines || 1}, 列 1</span>
+                    <span>字符 {editorStats.characters.toLocaleString()}</span>
+                    <span>UTF-8</span>
+                    <span>LF</span>
+                    <span>{selectedFilePath.toLowerCase().endsWith(".md") ? "Markdown" : selectedFilePath.split(".").pop()?.toUpperCase() ?? "Text"}</span>
+                  </div>
                 </div>
               </div>
             </>

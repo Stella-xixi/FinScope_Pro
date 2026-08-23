@@ -437,10 +437,10 @@ export default function ChatInput({
       onDragLeave={handleDragLeave}
       onDragOver={handleDragOver}
       onDrop={handleDrop}
-      className={`bg-white border rounded-2xl shadow-sm overflow-hidden transition-all duration-200 relative ${
+      className={`quant-chat-composer relative overflow-hidden rounded-[20px] border bg-[#302c26] shadow-[0_14px_36px_-28px_rgba(14,10,6,0.9)] transition-all duration-200 ${
       isDragOver
         ? 'border-blue-400 bg-blue-50'
-        : 'border-slate-200'
+        : 'border-[#8c7449] focus-within:border-[#c49a54] focus-within:shadow-[0_0_0_3px_rgba(207,166,92,0.1)]'
     }`}
     >
       <div className="p-3">
@@ -494,7 +494,7 @@ export default function ChatInput({
                   setMessage(question);
                   requestAnimationFrame(() => textareaRef.current?.focus());
                 }}
-                className="shrink-0 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] text-slate-600 transition-colors hover:border-primary/30 hover:bg-primary/5 hover:text-primary"
+                className="quant-chat-suggestion shrink-0 rounded-full border px-2.5 py-1 text-[11px] transition-colors"
               >
                 {question}
               </button>
@@ -508,12 +508,12 @@ export default function ChatInput({
             value={message}
             onChange={(e) => setMessage(e.target.value)}
             onKeyDown={handleKeyDown}
-            className="w-full ring-offset-background placeholder:text-slate-500 focus-visible:outline-none focus-visible:ring-0 disabled:cursor-not-allowed disabled:opacity-50 resize-none text-[15px] leading-6 md:text-sm bg-transparent focus:bg-transparent rounded-md px-2 py-2 text-slate-900 border-0"
+            className="quant-chat-textarea w-full resize-none rounded-xl border px-3 py-3 text-[15px] leading-6 ring-offset-background focus-visible:outline-none focus-visible:ring-0 disabled:cursor-not-allowed disabled:opacity-50 md:text-sm"
             id="chatinput"
             aria-label="向 FinScope Pro 发送消息"
             placeholder={isRunning ? QUESTION_COMPOSER_COPY.runningPlaceholder : placeholder}
             disabled={disabled || isUploading || isSubmitting}
-            style={{ minHeight: '84px' }}
+            style={{ minHeight: '76px' }}
           />
           {isDragOver && projectId && supportsImageUpload && (
             <div className="pointer-events-none absolute inset-0 bg-blue-50/90 rounded-md flex items-center justify-center z-10 border-2 border-dashed border-blue-500">
@@ -531,24 +531,24 @@ export default function ChatInput({
         </div>
 
         {message.trim() && (
-          <div className="mx-1 mt-1.5 rounded-xl border border-slate-200/80 bg-slate-50/80 px-2.5 py-2">
-            <div className="flex items-center gap-1.5 text-[11px] font-medium text-slate-600">
-              <Sparkles className="h-3.5 w-3.5 text-primary" />
+          <div className="mx-1 mt-2 rounded-xl border border-[#917744] bg-[#24211d] px-3 py-2.5 shadow-inner">
+            <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-semibold text-[#f0d59c]">
+              <Sparkles className="h-3.5 w-3.5 text-[#e7b85f]" />
               {QUESTION_COMPOSER_COPY.modelRewriteTitle}
-              <span className="font-normal text-slate-400">{QUESTION_COMPOSER_COPY.modelRewriteHelper}</span>
+              <span className="font-normal text-[#b8aa94]">· {QUESTION_COMPOSER_COPY.modelRewriteHelper}</span>
             </div>
             <div className="mt-1.5 flex flex-wrap gap-1.5">
-              <span className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2 py-1 text-[11px] text-slate-600">
-                <Sparkles className="h-3 w-3 text-primary" />
+              <span className="inline-flex items-center gap-1 rounded-full border border-[#816c47] bg-[#39342d] px-2.5 py-1 text-[11px] text-[#f0dfbd]">
+                <Sparkles className="h-3 w-3 text-[#e7b85f]" />
                 {selectedModelOption?.name || selectedModel || '所选模型'}
               </span>
-              <span className="inline-flex items-center rounded-full border border-slate-200 bg-white px-2 py-1 text-[11px] text-slate-600">
+              <span className="inline-flex items-center rounded-full border border-[#816c47] bg-[#39342d] px-2.5 py-1 text-[11px] text-[#dfcfb2]">
                 {QUESTION_COMPOSER_COPY.literalTarget}
               </span>
-              <span className="inline-flex items-center rounded-full border border-slate-200 bg-white px-2 py-1 text-[11px] text-slate-600">
+              <span className="inline-flex items-center rounded-full border border-[#816c47] bg-[#39342d] px-2.5 py-1 text-[11px] text-[#dfcfb2]">
                 {QUESTION_COMPOSER_COPY.resolverVerification}
               </span>
-              <span className="inline-flex items-center rounded-full border border-slate-200 bg-white px-2 py-1 text-[11px] text-slate-600">
+              <span className="inline-flex items-center rounded-full border border-[#816c47] bg-[#39342d] px-2.5 py-1 text-[11px] text-[#dfcfb2]">
                 {questionOutputLabel(mode)}
               </span>
             </div>
@@ -604,7 +604,7 @@ export default function ChatInput({
           </div>
         )}
 
-        <div className="mt-2 flex items-center justify-between gap-2 border-t border-slate-100 pt-2">
+        <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-[#6f6045] pt-2.5">
           <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
             {projectId && (
               <button
@@ -683,8 +683,8 @@ export default function ChatInput({
               type="button"
               onClick={onPause}
               size="icon"
-              variant="destructive"
-              className="size-8 shrink-0 rounded-full"
+              variant="outline"
+              className="size-8 shrink-0 rounded-full border-[#b88a45] bg-[#d6aa5e] text-[#2c2418] shadow-sm hover:border-[#d8b36f] hover:bg-[#e2bd73] hover:text-[#211a11]"
               disabled={isPausing || !onPause}
               title="暂停当前任务"
               aria-label="暂停当前任务"

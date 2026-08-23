@@ -95,13 +95,13 @@ export function OpsWorkerRuntime({
               className={cn(
                 "flex items-start gap-3 rounded-xl border px-4 py-3 text-sm",
                 alert.severity === "failed"
-                  ? "border-red-500/25 bg-red-500/10"
+                  ? "border-violet-400/30 bg-violet-400/10"
                   : "border-amber-500/25 bg-amber-500/10",
               )}
             >
               <Activity className={cn(
                 "mt-0.5 h-4 w-4 shrink-0",
-                alert.severity === "failed" ? "text-red-500" : "text-amber-500",
+                alert.severity === "failed" ? "text-violet-300" : "text-amber-400",
               )} />
               <p className="leading-6 text-foreground">{alert.summary}</p>
             </div>

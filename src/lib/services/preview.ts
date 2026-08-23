@@ -19,6 +19,7 @@ import path from 'path';
 import fs from 'fs/promises';
 import { promisify } from 'util';
 import { findAvailablePort } from '@/lib/utils/ports';
+import { terminatePreviewProcessTree, terminateProjectProcessTrees } from './preview-process-tree';
 import { getProjectById, updateProject, updateProjectStatus } from './project';
 import { ensureQuantDashboardTemplate, scaffoldBasicNextApp } from '@/lib/utils/scaffold';
 import { PREVIEW_CONFIG } from '@/lib/config/constants';
@@ -280,36 +281,6 @@ function isCommandNotFound(error: unknown): boolean {
   return err.code === 'ENOENT';
 }
 
-function terminateProcessTree(child: ChildProcess | null): void {
-  if (!child?.pid) {
-    return;
-  }
-
-  try {
-    if (process.platform !== 'win32') {
-      process.kill(-child.pid, 'SIGTERM');
-      const forceKill = setTimeout(() => {
-        try {
-          process.kill(-child.pid!, 'SIGKILL');
-        } catch {
-          // Process group already exited.
-        }
-      }, 5_000);
-      forceKill.unref?.();
-      return;
-    }
-
-    child.kill('SIGTERM');
-    return;
-  } catch {
-    try {
-      child.kill('SIGTERM');
-    } catch {
-      // Already exited.
-    }
-  }
-}
-
 async function startPreviewNetworkProxy(
   port: number,
   socketPath: string,
@@ -478,7 +449,8 @@ async function closePreviewNetworkProxy(
 }
 
 async function terminatePreviewProcess(processInfo: PreviewProcess): Promise<void> {
-  terminateProcessTree(processInfo.process);
+  await terminatePreviewProcessTree(processInfo.process);
+  await terminateProjectProcessTrees(processInfo.projectPath);
   await Promise.all([
     closePreviewNetworkProxy(processInfo.networkProxy),
     closePreviewNetworkProxy(processInfo.marketProxy),
@@ -1913,6 +1885,9 @@ export class PreviewManager {
       }
       if (previewPort) {
         await terminatePortListeners(previewPort, projectPath);
+      }
+      if (projectPath) {
+        await terminateProjectProcessTrees(projectPath);
       }
       return {
         port: null,

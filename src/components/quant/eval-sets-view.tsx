@@ -1,8 +1,9 @@
 import { useMemo, useRef, useState, type ChangeEvent, type ReactNode } from 'react';
 import {
+  BarChart3,
   CheckCircle2,
   Clock3,
-  Database,
+  Download,
   FolderOpen,
   Hourglass,
   ListFilter,
@@ -12,8 +13,10 @@ import {
   Plus,
   RotateCcw,
   Search,
+  Target,
   Upload,
   UserRound,
+  X,
 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -149,21 +152,21 @@ function MetricCard({
   tone?: 'blue' | 'emerald' | 'amber' | 'violet';
 }) {
   const toneClass = {
-    blue: 'bg-blue-500/10 text-blue-500',
-    emerald: 'bg-emerald-500/10 text-emerald-500',
-    amber: 'bg-amber-500/10 text-amber-500',
-    violet: 'bg-violet-500/10 text-violet-500',
+    blue: 'bg-[#edf5ff] text-[#4d91d8]',
+    emerald: 'bg-[#edf9f6] text-[#42ad98]',
+    amber: 'bg-[#f7f1e7] text-[#c48a24]',
+    violet: 'bg-[#f3f1fb] text-[#7b70bd]',
   }[tone];
 
   return (
-    <div className="rounded-xl border border-border/50 bg-card/85 px-3.5 py-3.5 shadow-[0_14px_34px_-30px_hsl(var(--shadow-color)/0.55)] sm:px-5 sm:py-4">
-      <div className="flex items-center gap-3">
-        <div className={cn('flex h-9 w-9 shrink-0 items-center justify-center rounded-lg', toneClass)}>
+    <div className="rounded-xl border border-[#e5e1da] bg-white px-4 py-4 shadow-[0_10px_22px_-20px_rgba(73,55,31,.42)] sm:px-5 sm:py-5">
+      <div className="flex items-center gap-4">
+        <div className={cn('flex h-12 w-12 shrink-0 items-center justify-center rounded-xl', toneClass)}>
           {icon}
         </div>
         <div className="min-w-0">
-          <div className="text-xl font-bold tabular-nums text-foreground">{value}</div>
-          <div className="text-xs text-muted-foreground">{label}</div>
+          <div className="text-sm text-[#6e7787]">{label}</div>
+          <div className="mt-1 text-2xl font-bold leading-none tabular-nums text-[#202838]">{value}</div>
         </div>
       </div>
     </div>
@@ -479,15 +482,32 @@ export function EvalSetsView({
     }
   };
 
+  const handleBatchRun = () => {
+    evalSets
+      .filter((evalSet) => selectedRowIds.has(evalSet.id))
+      .forEach((evalSet) => onRunEvalSet(evalSet.id));
+  };
+
+  const handleBatchExport = () => {
+    const selectedEvalSets = evalSets.filter((evalSet) => selectedRowIds.has(evalSet.id));
+    const blob = new Blob([JSON.stringify({ evalSets: selectedEvalSets }, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = `eval-sets-${new Date().toISOString().slice(0, 10)}.json`;
+    anchor.click();
+    URL.revokeObjectURL(url);
+  };
+
   return (
-    <div className="space-y-5">
-      <div className="flex flex-col gap-3 rounded-xl border border-border/50 bg-card/80 p-4 shadow-[0_14px_34px_-30px_hsl(var(--shadow-color)/0.55)] sm:flex-row sm:items-center sm:justify-between">
+    <div className="space-y-4 rounded-xl border border-[#e2ddd5] bg-[#fffefa] p-4 shadow-[0_18px_40px_-34px_rgba(75,57,32,.48)] sm:p-5">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0">
           <div className="flex items-center gap-2">
-            <h2 className="text-sm font-semibold text-foreground">评测集资产库</h2>
-            <Badge variant="secondary" className="h-5 rounded px-1.5 text-[10px]">{evalSets.length} 个</Badge>
+            <h2 className="text-lg font-bold text-[#252c38]">评测集资产库</h2>
+            <Badge variant="secondary" className="h-6 rounded-full bg-[#f0f1f3] px-2.5 text-xs font-medium text-[#555e6c]">{evalSets.length} 个</Badge>
           </div>
-          <p className="mt-1 text-xs text-muted-foreground">导入或创建一组稳定的回归范围，用于重复执行与质量对比。</p>
+          <p className="mt-1 text-sm text-[#7a8290]">导入或创建一组稳定的回归范围，用于重复执行与质量对比。</p>
         </div>
         <div className="flex items-center gap-2">
           <input
@@ -497,11 +517,11 @@ export function EvalSetsView({
             className="hidden"
             onChange={handleImportFile}
           />
-          <Button variant="outline" size="sm" onClick={() => importInputRef.current?.click()} className="gap-1.5 border-border/50 text-xs">
+          <Button variant="outline" size="sm" onClick={() => importInputRef.current?.click()} className="h-10 gap-2 border-[#dfe2e7] bg-white px-4 text-sm text-[#4e5868] shadow-none">
             <Upload className="h-3.5 w-3.5" />
             导入
           </Button>
-          <Button size="sm" onClick={() => setCreateOpen(true)} className="gap-1.5 text-xs">
+          <Button size="sm" onClick={() => setCreateOpen(true)} className="h-10 gap-2 border border-[#e4ad45] bg-gradient-to-b from-[#ffd98c] to-[#f2bd55] px-4 text-sm text-[#714b0e] shadow-[0_8px_18px_-12px_rgba(173,109,17,.65)] hover:from-[#ffd27a] hover:to-[#eeb345]">
             <Plus className="h-3.5 w-3.5" />
             创建评测集
           </Button>
@@ -514,20 +534,20 @@ export function EvalSetsView({
         </div>
       )}
 
-      <section className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-        <MetricCard icon={<Database className="h-4 w-4" />} label="全部评测集" value={evalSets.length} />
-        <MetricCard icon={<CheckCircle2 className="h-4 w-4" />} label="有运行结果" value={ranSetCount} tone="emerald" />
-        <MetricCard icon={<Hourglass className="h-4 w-4" />} label="未运行" value={notRunSetCount} tone="amber" />
+      <section className="grid grid-cols-2 gap-4 xl:grid-cols-4">
+        <MetricCard icon={<FolderOpen className="h-6 w-6" />} label="全部评测集" value={evalSets.length} />
+        <MetricCard icon={<BarChart3 className="h-6 w-6" />} label="有运行结果" value={ranSetCount} tone="emerald" />
+        <MetricCard icon={<Clock3 className="h-6 w-6" />} label="未运行" value={notRunSetCount} tone="amber" />
         <MetricCard
-          icon={<Clock3 className="h-4 w-4" />}
+          icon={<Target className="h-6 w-6" />}
           label="平均通过率"
           value={averagePassRate === null ? '-' : `${averagePassRate}%`}
-          tone="violet"
+          tone="amber"
         />
       </section>
 
-      <section className="overflow-hidden rounded-xl border border-border/50 bg-card/90 shadow-[0_18px_42px_-34px_hsl(var(--shadow-color)/0.55)]">
-        <div className="flex flex-col gap-4 border-b border-border/40 p-4">
+      <section className="overflow-hidden rounded-xl border border-[#e3dfd8] bg-white shadow-[0_12px_28px_-24px_rgba(73,55,31,.42)]">
+        <div className="flex flex-col gap-3 border-b border-[#e6e2dc] p-3">
           <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
             <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
               <div className="relative min-w-[260px] flex-1 xl:max-w-[430px]">
@@ -539,7 +559,7 @@ export function EvalSetsView({
                     onEvalSetPageChange(() => 1);
                   }}
                   placeholder="搜索名称、ID 或标签..."
-                  className="h-9 border-border/40 bg-background pl-9 text-sm"
+                  className="h-10 border-[#dfe3e8] bg-white pl-9 text-sm shadow-none"
                 />
               </div>
               <EvalSelect
@@ -550,7 +570,7 @@ export function EvalSetsView({
                   { value: 'mine', label: '我负责的' },
                   { value: 'unassigned', label: '未分配' },
                 ]}
-                className="h-9 w-[150px]"
+                className="h-10 w-[150px] border-[#dfe3e8] bg-white"
                 contentClassName="min-w-[150px]"
               />
               <EvalSelect
@@ -563,7 +583,7 @@ export function EvalSetsView({
                   { value: 'all', label: '全部分类' },
                   ...evalSetCategories.map((category) => ({ value: category, label: category })),
                 ]}
-                className="h-9 w-[150px]"
+                className="h-10 w-[150px] border-[#dfe3e8] bg-white"
                 contentClassName="min-w-[150px]"
               />
               <FilterButton
@@ -587,14 +607,14 @@ export function EvalSetsView({
             </div>
 
             <div className="flex shrink-0 flex-wrap items-center gap-2">
-              <div className="inline-flex h-9 items-center gap-1 rounded-md border border-border/50 bg-background px-3 text-xs text-foreground">
+              <div className="inline-flex h-10 items-center gap-1.5 rounded-md border border-[#dfe3e8] bg-white px-3 text-xs text-[#404a59]">
                 <LayoutList className="h-3.5 w-3.5 text-muted-foreground" />
                 显示列
                 <Badge variant="secondary" className="ml-1 h-5 rounded px-1.5 text-[10px]">
                   {pagedVisibleEvalSets.length}/{visibleEvalSets.length}
                 </Badge>
               </div>
-              <Button variant="outline" size="sm" onClick={resetFilters} className="h-9 gap-1.5 border-border/50 text-xs">
+              <Button variant="outline" size="sm" onClick={resetFilters} className="h-10 gap-1.5 border-[#dfe3e8] bg-white text-xs shadow-none">
                 <RotateCcw className="h-3.5 w-3.5" />
                 重置
               </Button>
@@ -604,7 +624,7 @@ export function EvalSetsView({
                 size="sm"
                 onClick={() => setAdvancedFiltersOpen((current) => !current)}
                 className={cn(
-                  'h-9 gap-1.5 border-border/50 text-xs',
+                  'h-10 gap-1.5 border-[#dfe3e8] bg-white text-xs shadow-none',
                   advancedFiltersOpen && 'border-primary/40 bg-primary/10 text-primary hover:bg-primary/10',
                 )}
               >
@@ -630,10 +650,21 @@ export function EvalSetsView({
           )}
 
           {selectedRowIds.size > 0 && (
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-primary/20 bg-primary/5 px-3 py-2 text-xs text-primary">
-              <span>已选择 {selectedRowIds.size} 个评测集</span>
-              <Button variant="ghost" size="sm" onClick={() => setSelectedRowIds(new Set())} className="h-7 px-2 text-xs text-primary hover:bg-primary/10">
+            <div className="flex min-h-11 flex-wrap items-center justify-between gap-3 rounded-lg border border-[#ead7b2] bg-gradient-to-r from-[#fff8ea] via-[#fffdfa] to-[#fff8ea] px-3 py-1.5 text-sm text-[#5e5548] shadow-[0_8px_20px_-18px_rgba(139,89,18,.55)]">
+              <div className="flex flex-wrap items-center gap-3">
+                <span className="border-r border-[#e4d9c8] pr-3">已勾选 <strong className="mx-1 text-[#9a681c]">{selectedRowIds.size}</strong> 项</span>
+                <Button type="button" size="sm" onClick={handleBatchRun} disabled={isStarting} className="h-8 gap-1.5 border border-[#e7b44f] bg-gradient-to-b from-[#ffd982] to-[#efb84d] px-4 text-xs font-semibold text-[#70490d] shadow-sm hover:from-[#ffd373] hover:to-[#e9ad3d]">
+                  <Play className="h-3.5 w-3.5 fill-current" />
+                  批量发起评测
+                </Button>
+                <Button type="button" variant="outline" size="sm" onClick={handleBatchExport} className="h-8 gap-1.5 border-[#dfe2e6] bg-white px-4 text-xs text-[#4e5868] shadow-none">
+                  <Download className="h-3.5 w-3.5" />
+                  批量导出
+                </Button>
+              </div>
+              <Button variant="ghost" size="sm" onClick={() => setSelectedRowIds(new Set())} className="h-8 gap-1.5 px-2 text-xs text-[#77706a] hover:bg-[#f1e9dd] hover:text-[#4d4741]">
                 清空选择
+                <X className="h-3.5 w-3.5" />
               </Button>
             </div>
           )}
@@ -642,7 +673,7 @@ export function EvalSetsView({
         <div className="hidden overflow-x-auto md:block">
           <table className="w-full min-w-[1160px] text-sm">
             <thead>
-              <tr className="border-b border-border/40 bg-muted/20 text-left text-xs font-medium text-muted-foreground">
+              <tr className="border-b border-[#e4e7eb] bg-[#f7f8fa] text-left text-xs font-semibold text-[#596273]">
                 <th className="w-11 px-4 py-3">
                   <input
                     type="checkbox"
@@ -673,7 +704,7 @@ export function EvalSetsView({
                 return (
                   <tr
                     key={evalSet.id}
-                    className="border-b border-border/30 transition-colors last:border-b-0 hover:bg-muted/25"
+                    className={cn('border-b border-[#edf0f2] transition-colors last:border-b-0 hover:bg-[#f8fafc]', isActive && 'bg-[#f5f9ff]')}
                   >
                     <td className="px-4 py-3">
                       <input
@@ -690,8 +721,8 @@ export function EvalSetsView({
                         onClick={() => onEvalSetSelect(evalSet.id)}
                         className="flex min-w-0 items-center gap-2 text-left"
                       >
-                        <FolderOpen className="h-4 w-4 shrink-0 text-primary" />
-                        <span className="max-w-[260px] truncate font-semibold text-primary">
+                        <FolderOpen className="h-4 w-4 shrink-0 fill-[#86b9e7]/25 text-[#6aa6da]" />
+                        <span className="max-w-[260px] truncate font-semibold text-[#2d72b8] hover:text-[#1d5f9f] hover:underline">
                           {evalSet.name}
                         </span>
                       </button>
@@ -704,7 +735,10 @@ export function EvalSetsView({
                         {evalSet.caseIds.length}
                       </Badge>
                     </td>
-                    <td className={cn('px-4 py-3 text-center text-xs font-semibold tabular-nums', latestPassRate === null ? 'text-muted-foreground' : passRateClass(latestPassRate))}>
+                    <td
+                      className={cn('px-4 py-3 text-center text-xs font-semibold tabular-nums', latestPassRate === null && 'text-muted-foreground')}
+                      style={latestPassRate === null ? undefined : { color: '#17879d' }}
+                    >
                       {latestPassRate === null ? '-' : `${latestPassRate}%`}
                     </td>
                     <td className={cn('px-4 py-3 text-center text-xs font-semibold tabular-nums', feedbackPassRate === null ? 'text-muted-foreground' : passRateClass(feedbackPassRate))}>
@@ -776,7 +810,7 @@ export function EvalSetsView({
                     </button>
                     <div className="mt-3 grid grid-cols-3 gap-2 rounded-lg bg-muted/35 p-2.5 text-center">
                       <div><p className="text-sm font-bold tabular-nums text-foreground">{evalSet.caseIds.length}</p><p className="mt-0.5 text-[10px] text-muted-foreground">用例</p></div>
-                      <div><p className={cn('text-sm font-bold tabular-nums', latestPassRate === null ? 'text-muted-foreground' : passRateClass(latestPassRate))}>{latestPassRate === null ? '—' : `${latestPassRate}%`}</p><p className="mt-0.5 text-[10px] text-muted-foreground">通过率</p></div>
+                      <div><p className={cn('text-sm font-bold tabular-nums', latestPassRate === null && 'text-muted-foreground')} style={latestPassRate === null ? undefined : { color: '#17879d' }}>{latestPassRate === null ? '—' : `${latestPassRate}%`}</p><p className="mt-0.5 text-[10px] text-muted-foreground">通过率</p></div>
                       <div><p className="truncate text-sm font-bold text-foreground">{evalSet.custom ? '自定义' : '内置'}</p><p className="mt-0.5 text-[10px] text-muted-foreground">来源</p></div>
                     </div>
                     <div className="mt-3 flex items-center justify-between">

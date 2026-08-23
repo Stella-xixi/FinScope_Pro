@@ -314,9 +314,16 @@ function CreateTaskForm({
               <SelectTrigger aria-label="选择分析助手" className="h-11 min-h-11 min-w-0 flex-1 border-0 bg-transparent px-1.5 text-xs font-semibold shadow-none">
                 <SelectValue placeholder="助手" />
               </SelectTrigger>
-              <SelectContent>
+              <SelectContent className="border-amber-200/20 bg-[#202126] text-stone-100 shadow-black/35">
                 {assistantOptions.map((opt) => (
-                  <SelectItem key={opt.id} value={opt.id} disabled={!isAssistantSelectable(opt.id)} className="min-h-11">{opt.name}</SelectItem>
+                  <SelectItem
+                    key={opt.id}
+                    value={opt.id}
+                    disabled={!isAssistantSelectable(opt.id)}
+                    className="min-h-11 focus:bg-amber-200/10 focus:text-amber-100 data-[state=checked]:bg-amber-300/15 data-[state=checked]:text-amber-200"
+                  >
+                    {opt.name}
+                  </SelectItem>
                 ))}
               </SelectContent>
             </Select>
@@ -330,8 +337,16 @@ function CreateTaskForm({
                 <SelectTrigger aria-label="选择分析模型" className="h-11 min-h-11 min-w-0 flex-1 border-0 bg-transparent px-1.5 text-xs font-semibold shadow-none">
                   <SelectValue placeholder="模型" />
                 </SelectTrigger>
-                <SelectContent>
-                  {modelOptions.map((model) => <SelectItem key={model.id} value={model.id} className="min-h-11">{model.name}</SelectItem>)}
+                <SelectContent className="border-amber-200/20 bg-[#202126] text-stone-100 shadow-black/35">
+                  {modelOptions.map((model) => (
+                    <SelectItem
+                      key={model.id}
+                      value={model.id}
+                      className="min-h-11 focus:bg-amber-200/10 focus:text-amber-100 data-[state=checked]:bg-amber-300/15 data-[state=checked]:text-amber-200"
+                    >
+                      {model.name}
+                    </SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
             </div>

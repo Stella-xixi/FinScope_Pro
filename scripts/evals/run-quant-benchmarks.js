@@ -98,6 +98,11 @@ dotenv.config({ path: path.resolve('.env') });
 const prisma = new PrismaClient();
 const CASES_PATH = path.resolve('benchmarks/quantpilot/cases.json');
 const E2E_SUITE_PATH = path.resolve('benchmarks/quantpilot/e2e-suite.json');
+const BENCHMARK_RUN_TOKEN = `${Date.now().toString(36)}-${process.pid.toString(36)}`;
+
+function benchmarkProjectId(caseId) {
+  return `benchmark-${caseId}-${BENCHMARK_RUN_TOKEN}`;
+}
 const DATASET_REGISTRY_PATH = path.resolve('benchmarks/quantpilot/datasets.json');
 const SNAPSHOT_MANIFEST_PATH = path.resolve('benchmarks/quantpilot/snapshot-manifest.json');
 const QUERY_REWRITE_FIXTURES_PATH = path.resolve('benchmarks/quantpilot/query-rewrite-fixtures.json');
@@ -603,7 +608,12 @@ function buildCoverageSummary(cases, results) {
 }
 
 async function ensureBenchmarkProject({ projectId, projectPath, testCase, selectedModel = DEFAULT_MODEL }) {
-  await fs.rm(projectPath, { recursive: true, force: true });
+  await fs.rm(projectPath, {
+    recursive: true,
+    force: true,
+    maxRetries: process.platform === 'win32' ? 8 : 2,
+    retryDelay: 250,
+  });
   await prisma.project.deleteMany({ where: { id: projectId } });
 
   await createProject({
@@ -970,7 +980,7 @@ async function inspectArtifacts({ projectPath, testCase, prefetch }) {
 
 async function runClarificationCase(testCase) {
   const startedAt = Date.now();
-  const projectId = `benchmark-${testCase.id}`;
+  const projectId = benchmarkProjectId(testCase.id);
   const projectPath = path.join(PROJECTS_DIR, projectId);
   const requestId = `${projectId}-run`;
   const failures = [];
@@ -1041,7 +1051,7 @@ async function runClarificationCase(testCase) {
 
 async function runClarificationContinuationCase(testCase) {
   const startedAt = Date.now();
-  const projectId = `benchmark-${testCase.id}`;
+  const projectId = benchmarkProjectId(testCase.id);
   const projectPath = path.join(PROJECTS_DIR, projectId);
   const requestId = `${projectId}-run`;
   const followupRequestId = `${projectId}-followup`;
@@ -1227,7 +1237,7 @@ async function runClarificationContinuationCase(testCase) {
 
 function runRuntimeRegistryCase(testCase) {
   const startedAt = Date.now();
-  const projectId = `benchmark-${testCase.id}`;
+  const projectId = benchmarkProjectId(testCase.id);
   const projectPath = path.join(PROJECTS_DIR, projectId);
   const failures = [];
   const registeredModels = getModelDefinitionsForCli('pi');
@@ -1264,7 +1274,7 @@ function runRuntimeRegistryCase(testCase) {
 
 function runRendererCapabilityContractCase(testCase) {
   const startedAt = Date.now();
-  const projectId = `benchmark-${testCase.id}`;
+  const projectId = benchmarkProjectId(testCase.id);
   const projectPath = path.join(PROJECTS_DIR, projectId);
   const failures = [];
   const actualMatrix = __dashboardSpecTesting.capabilityMatrix.map((capability) => ({
@@ -1337,7 +1347,7 @@ function runRendererCapabilityContractCase(testCase) {
 
 async function runRepairPlanCase(testCase) {
   const startedAt = Date.now();
-  const projectId = `benchmark-${testCase.id}`;
+  const projectId = benchmarkProjectId(testCase.id);
   const projectPath = path.join(PROJECTS_DIR, projectId);
   const failures = [];
   const report = {
@@ -1399,7 +1409,7 @@ async function runRepairPlanCase(testCase) {
 
 async function runSourceDegradationCase(testCase) {
   const startedAt = Date.now();
-  const projectId = `benchmark-${testCase.id}`;
+  const projectId = benchmarkProjectId(testCase.id);
   const projectPath = path.join(PROJECTS_DIR, projectId);
   const requestId = `${projectId}-run`;
   const failures = [];
@@ -2054,7 +2064,7 @@ async function collectLiveAgentExecution({ projectId, requestId, mission }) {
 
 async function runLiveProductE2eCase(testCase, options) {
   const startedAt = Date.now();
-  const projectId = `benchmark-${testCase.id}`;
+  const projectId = benchmarkProjectId(testCase.id);
   const projectPath = path.join(PROJECTS_DIR, projectId);
   const requestId = `${projectId}-run`;
   const expectedRuntime = modelRuntime(options.model);
@@ -2193,7 +2203,7 @@ async function runCase(testCase, options) {
   }
 
   const startedAt = Date.now();
-  const projectId = `benchmark-${testCase.id}`;
+  const projectId = benchmarkProjectId(testCase.id);
   const projectPath = path.join(PROJECTS_DIR, projectId);
   const requestId = `${projectId}-run`;
   const agentExecution = {
@@ -2430,9 +2440,16 @@ async function cleanupBenchmarkProject(result) {
       .filter((attempt) => attempt.projectId && attempt.projectPath)
     : [{ projectId: result.projectId, projectPath: result.projectPath }];
   for (const target of targets) {
-    await previewManager.stop(target.projectId);
+    await previewManager.stop(target.projectId).catch((error) => {
+      console.warn(`[QuantBenchmark] 清理预览进程失败，将继续清理项目 ${target.projectId}: ${formatError(error)}`);
+    });
     await prisma.project.deleteMany({ where: { id: target.projectId } });
-    await fs.rm(target.projectPath, { recursive: true, force: true });
+    await fs.rm(target.projectPath, {
+      recursive: true,
+      force: true,
+      maxRetries: process.platform === 'win32' ? 8 : 2,
+      retryDelay: 250,
+    });
   }
 }
 
@@ -2494,7 +2511,7 @@ async function runBenchmarkCase(testCase, options) {
     result = await runCase(testCase, options);
   } catch (error) {
     const expectedRuntime = modelRuntime(options.model);
-    const projectId = `benchmark-${testCase.id}`;
+    const projectId = benchmarkProjectId(testCase.id);
     const projectPath = path.join(PROJECTS_DIR, projectId);
     const parentRequestId = `${projectId}-run`;
     const failedState = await failBenchmarkGenerationRun({
@@ -2862,7 +2879,16 @@ async function main() {
   // fixtures do not carry durable AgentRun/Mission evidence and may be removed.
   if (args.mode === 'contract' && !args.keepProjects) {
     for (const result of results) {
-      await cleanupBenchmarkProject(result);
+      try {
+        await cleanupBenchmarkProject(result);
+      } catch (error) {
+        // Windows 上文件监听器或杀毒软件可能会短暂占用项目目录。报告已在
+        // 清理前持久化，因此清理残留不应覆盖真实的评测结论。
+        console.warn(
+          `[QuantBenchmark] 临时项目清理未完成，将在下次运行时重试 ` +
+          `(${result.projectId ?? 'unknown'}): ${formatError(error)}`,
+        );
+      }
     }
   }
   console.log(`\n[QuantBenchmark] report: ${path.relative(process.cwd(), reportPath)}`);
@@ -2919,5 +2945,12 @@ main()
     process.exitCode = 1;
   })
   .finally(async () => {
-    await prisma.$disconnect();
+    try {
+      await prisma.$disconnect();
+    } finally {
+      // Preview/build dependencies may leave timers or pipe handles behind. At
+      // this point the final report and all logs are already persisted, so the
+      // CLI must terminate to let the queue receive its close event.
+      process.exit(process.exitCode ?? 0);
+    }
   });

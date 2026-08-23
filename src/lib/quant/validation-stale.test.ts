@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
@@ -110,6 +111,49 @@ describe('validation report freshness', () => {
       reportRunId: 'run-previous',
       currentRunId: 'run-current',
     });
+  });
+
+  it('keeps a report fresh when an artifact is only touched with covered content', async () => {
+    const projectPath = await createProject();
+    const reportPath = path.join(
+      projectPath,
+      '.data-agent',
+      'validation.json',
+    );
+    const artifactPath = path.join(projectPath, 'app', 'page.tsx');
+    const content = 'export default function Page() { return <main>ok</main>; }\n';
+    const contentSha256 = createHash('sha256').update(content).digest('hex');
+    const manifestPath = path.join(
+      projectPath,
+      '.pi-mutation-journal',
+      'operation-covered-by-validation',
+      'manifest.json',
+    );
+
+    await writeJson(reportPath, validationReport('passed'));
+    await fs.mkdir(path.dirname(artifactPath), { recursive: true });
+    await fs.writeFile(artifactPath, content, 'utf8');
+    await writeJson(manifestPath, {
+      schemaVersion: 'pi-agent-workspace-mutation-journal-v1',
+      state: 'applied',
+      createdAt: '2026-07-14T00:00:00.000Z',
+      files: [{ target: 'app/page.tsx', afterSha256: contentSha256 }],
+    });
+    await fs.utimes(
+      reportPath,
+      new Date('2026-07-14T00:01:00.000Z'),
+      new Date('2026-07-14T00:01:00.000Z'),
+    );
+    await fs.utimes(
+      artifactPath,
+      new Date('2026-07-14T00:02:00.000Z'),
+      new Date('2026-07-14T00:02:00.000Z'),
+    );
+
+    const report = await readQuantValidationReport(projectPath);
+    expect(
+      report?.checks.find((check) => check.id === 'validation_report_stale'),
+    ).toBeUndefined();
   });
 
   it('compares a persisted report with the active generation-state request', async () => {

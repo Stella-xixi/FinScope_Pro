@@ -2,7 +2,6 @@
 import { useEffect, useState, useCallback, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import Image from "next/image";
-import Link from "next/link";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import {
@@ -24,6 +23,14 @@ import {
   RefreshCcw,
   UserRound,
   Users,
+  Bell,
+  FlaskConical,
+  ShieldCheck,
+  Database,
+  Bot,
+  BookOpen,
+  BarChart3,
+  Building2,
 } from "lucide-react";
 import { useGlobalSettings } from "@/contexts/GlobalSettingsContext";
 import { getDefaultModelForCli, getModelDisplayName } from "@/lib/constants/models";
@@ -38,8 +45,6 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
-import { ThemeToggle } from "@/components/ui/theme-toggle";
-import { PlatformSwitcher } from "@/components/layout/PlatformSwitcher";
 import { CreateTaskForm } from "@/components/task/CreateTaskForm";
 import type { UploadedImage } from "@/components/task/CreateTaskForm";
 import { useAuth } from "@/contexts/AuthContext";
@@ -63,7 +68,6 @@ import {
   type QuantCapabilityId,
 } from "@/lib/domains/finance/capabilities";
 import { cn } from "@/lib/utils";
-import homeAnimeResearcher from "@/assets/home-anime-quant-researcher-v3.webp";
 import {
   buildQuestionInstruction,
   questionOutputLabel,
@@ -101,6 +105,31 @@ const RESEARCH_STARTERS: Array<{
     label: "沪深 300 对比中证 500",
     prompt: "对比沪深 300 与中证 500 近一年的收益、波动率、最大回撤和估值水平。",
   },
+];
+
+const MARKET_CANDLES = [
+  { bottom: 4, body: 8, wickLow: 3, wickHigh: 6, rising: true },
+  { bottom: 6, body: 13, wickLow: 4, wickHigh: 7, rising: true },
+  { bottom: 11, body: 9, wickLow: 6, wickHigh: 9, rising: false },
+  { bottom: 9, body: 17, wickLow: 5, wickHigh: 8, rising: true },
+  { bottom: 8, body: 12, wickLow: 5, wickHigh: 9, rising: true },
+  { bottom: 10, body: 18, wickLow: 6, wickHigh: 12, rising: true },
+  { bottom: 15, body: 11, wickLow: 8, wickHigh: 15, rising: false },
+  { bottom: 13, body: 24, wickLow: 7, wickHigh: 10, rising: true },
+  { bottom: 22, body: 17, wickLow: 10, wickHigh: 13, rising: false },
+  { bottom: 20, body: 30, wickLow: 8, wickHigh: 14, rising: true },
+  { bottom: 31, body: 16, wickLow: 12, wickHigh: 16, rising: false },
+  { bottom: 28, body: 35, wickLow: 9, wickHigh: 11, rising: true },
+  { bottom: 44, body: 20, wickLow: 11, wickHigh: 13, rising: false },
+  { bottom: 39, body: 40, wickLow: 7, wickHigh: 10, rising: true },
+  { bottom: 58, body: 24, wickLow: 10, wickHigh: 12, rising: false },
+  { bottom: 53, body: 32, wickLow: 9, wickHigh: 8, rising: true },
+  { bottom: 67, body: 17, wickLow: 12, wickHigh: 10, rising: false },
+  { bottom: 62, body: 29, wickLow: 7, wickHigh: 8, rising: true },
+  { bottom: 73, body: 14, wickLow: 8, wickHigh: 9, rising: false },
+  { bottom: 70, body: 22, wickLow: 6, wickHigh: 7, rising: true },
+  { bottom: 80, body: 12, wickLow: 7, wickHigh: 6, rising: false },
+  { bottom: 78, body: 18, wickLow: 5, wickHigh: 4, rising: true },
 ];
 
 const ACTIVE_PROJECT_STATUSES = new Set(["running", "building", "initializing"]);
@@ -204,7 +233,6 @@ export default function HomePage() {
   const [uploadedImages, setUploadedImages] = useState<UploadedImage[]>([]);
   const [isCreatingProject, setIsCreatingProject] = useState(false);
   const [projectsLoading, setProjectsLoading] = useState(true);
-  const [greeting, setGreeting] = useState("你好");
 
   const router = useRouter();
   const { settings: globalSettings } = useGlobalSettings();
@@ -215,11 +243,6 @@ export default function HomePage() {
   const selectedRoleModule =
     QUANT_CAPABILITIES.find((c) => c.id === selectedCapability) ??
     QUANT_CAPABILITIES[0];
-  const activeProjects = projects.filter((project) =>
-    !project.previewUrl && ACTIVE_PROJECT_STATUSES.has(project.status ?? "")
-  );
-  const runningProjects = activeProjects.length;
-  const readyProjects = projects.filter((project) => Boolean(project.previewUrl)).length;
   const recentResults = projects.filter((project) => Boolean(project.previewUrl)).slice(0, 2);
   const recentProjects = projects.filter((project) => !project.previewUrl).slice(0, 3);
   const attentionProject = useMemo(() => {
@@ -261,8 +284,6 @@ export default function HomePage() {
   }, [sanitizeAssistant, normalizeModelForAssistant]);
 
   useEffect(() => {
-    const currentHour = new Date().getHours();
-    setGreeting(currentHour < 11 ? "早上好" : currentHour < 14 ? "中午好" : currentHour < 18 ? "下午好" : "晚上好");
     const storedMode = window.localStorage.getItem("quantpilot-question-mode");
     if (storedMode === "act" || storedMode === "chat") setOutputMode(storedMode);
   }, []);
@@ -667,10 +688,10 @@ export default function HomePage() {
         </div>
         <span className="hidden text-[11px] font-semibold text-muted-foreground md:block">{getCapabilityShortName(project.capabilityId)}</span>
         <span className={cn(
-          "inline-flex items-center justify-end gap-1 whitespace-nowrap text-[10px] font-semibold md:justify-start md:text-[11px]",
+          "home-project-status inline-flex items-center justify-end gap-1 whitespace-nowrap text-[10px] font-semibold md:justify-start md:text-[11px]",
           status.tone === "amber" && "text-amber-700 dark:text-amber-400",
           status.tone === "red" && "text-red-700 dark:text-red-400",
-          status.tone === "green" && "text-emerald-700 dark:text-emerald-400",
+          status.tone === "green" && "home-project-status--ready",
           status.tone === "slate" && "text-muted-foreground",
         )}>
           <StatusIcon className="h-3 w-3" />{status.label}
@@ -688,39 +709,41 @@ export default function HomePage() {
       <header className="platform-header sticky top-0 z-40 flex h-16 shrink-0 items-center justify-between px-3 md:px-6">
         <div className="flex min-w-0 items-center gap-2.5">
           <Image
-            src="/quantpilot-mark.svg"
+            src="/finscope-logo.png"
             alt=""
             width={40}
             height={40}
             priority
-            className="h-10 w-10 shrink-0 rounded-xl shadow-[0_10px_22px_-12px_rgba(201,67,49,0.82)]"
+            className="h-10 w-10 shrink-0 object-contain"
           />
           <span className="text-base font-bold tracking-tight sm:text-lg">FinScope Pro</span>
 
-          <nav className="ml-4 hidden items-center gap-1 lg:flex" aria-label="首页导航">
-            <Button type="button" variant="ghost" size="sm" className="h-11 gap-2 rounded-none border-b-2 border-primary px-3 text-xs font-semibold text-foreground">
-              <Home className="h-3.5 w-3.5" />首页
+          <nav className="ml-10 hidden h-16 items-center gap-9 lg:flex" aria-label="首页导航">
+            <Button type="button" variant="ghost" size="sm" className="home-nav-current h-16 rounded-none border-b-2 border-primary px-1 text-sm font-semibold text-foreground">
+              首页
             </Button>
-            <Button type="button" variant="ghost" size="sm" onClick={() => setTaskDrawerOpen(true)} className="h-11 gap-2 rounded-none px-3 text-xs font-semibold text-muted-foreground">
-              <FolderKanban className="h-3.5 w-3.5" />项目
-              {projects.length > 0 ? <span className="rounded-full bg-muted px-1.5 py-0.5 text-[10px]">{projects.length}</span> : null}
+            <Button type="button" variant="ghost" size="sm" onClick={() => setTaskDrawerOpen(true)} className="h-16 rounded-none px-1 text-sm font-semibold text-muted-foreground">
+              任务中心
             </Button>
-            <Button type="button" variant="ghost" size="sm" onClick={() => router.push("/research-reports")} className="h-11 gap-2 rounded-none px-3 text-xs font-semibold text-muted-foreground">
-              <FileChartColumn className="h-3.5 w-3.5" />成果
+            <Button type="button" variant="ghost" size="sm" onClick={() => router.push("/research-reports")} className="h-16 rounded-none px-1 text-sm font-semibold text-muted-foreground">
+              成果库
             </Button>
-            <PlatformSwitcher />
+            <Button type="button" variant="ghost" size="sm" onClick={() => router.push("/skills")} className="h-16 rounded-none px-1 text-sm font-semibold text-muted-foreground">
+              平台模块
+            </Button>
           </nav>
         </div>
 
         <div className="flex items-center gap-1.5">
-          <div className="lg:hidden"><PlatformSwitcher /></div>
           <Button type="button" onClick={() => setTaskDrawerOpen(true)} variant="ghost" size="icon" className="hidden h-11 w-11 rounded-lg md:inline-flex lg:hidden" aria-label="打开项目">
             <FolderKanban className="h-4 w-4" />
             <span className="sr-only">项目</span>
           </Button>
-          <ThemeToggle compact />
           <Button type="button" onClick={() => setShowGlobalSettings(true)} variant="ghost" size="icon" className="hidden h-11 w-11 rounded-lg sm:inline-flex lg:h-9 lg:w-9" aria-label="全局设置">
             <Settings className="h-4 w-4" />
+          </Button>
+          <Button type="button" variant="ghost" size="icon" className="hidden h-9 w-9 rounded-lg sm:inline-flex" aria-label="通知">
+            <Bell className="h-4 w-4" />
           </Button>
           {user?.role === "admin" ? (
             <Button type="button" onClick={() => router.push("/admin/users")} variant="ghost" size="icon" className="hidden h-9 w-9 rounded-lg xl:inline-flex" aria-label="用户管理">
@@ -734,28 +757,71 @@ export default function HomePage() {
         </div>
       </header>
 
-      <main className="platform-content flex-1 scroll-pb-24 px-4 pb-[calc(6rem+env(safe-area-inset-bottom))] pt-4 md:px-6 md:pb-16 md:pt-5">
+      <main className="platform-content flex-1 scroll-pb-24 px-3 pb-[calc(6rem+env(safe-area-inset-bottom))] pt-4 md:px-3 md:pb-16 md:pt-5 xl:px-4">
+        <svg className="home-market-waves" viewBox="0 0 1600 720" preserveAspectRatio="none" aria-hidden="true">
+          <g className="home-wave-lines home-wave-lines-right">
+            <path d="M920 520 C1045 420 1084 300 1210 288 S1435 265 1690 72" />
+            <path d="M910 546 C1050 438 1095 328 1220 312 S1448 286 1690 101" />
+            <path d="M900 573 C1058 462 1107 352 1234 337 S1465 310 1690 132" />
+            <path d="M892 601 C1066 487 1120 380 1248 364 S1482 338 1690 165" />
+            <path d="M885 630 C1075 512 1135 407 1263 392 S1500 367 1690 200" />
+            <path d="M880 660 C1086 538 1150 436 1278 421 S1518 397 1690 237" />
+          </g>
+          <path className="home-wave-accent home-wave-accent-right" d="M894 582 C1054 470 1112 366 1238 350 S1475 316 1690 145" />
+          <g className="home-wave-sparks home-wave-sparks-right">
+            <circle cx="1238" cy="350" r="4.5" />
+          </g>
+        </svg>
         <div className="mx-auto w-full max-w-[116rem]">
           <motion.section
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5, ease: "easeOut" }}
-            className="flex flex-col gap-2 border-b border-border/60 pb-3 sm:flex-row sm:items-end sm:justify-between"
+            className="home-hero"
           >
             <div className="min-w-0">
-              <div className="inline-flex items-center gap-1.5 text-[11px] font-semibold tracking-[0.08em] text-primary">
-                <Sparkles className="h-3.5 w-3.5" />量化研究工作台
+              <h1>让每一次投研，都有数据与智能支撑</h1>
+              <p>连接市场数据、研究能力与智能 Agent，以自然语言快速完成诊断、分析、选股与策略研究</p>
+              <div className="home-hero-stats" aria-label="平台状态">
+                <span><BarChart3 />今日市场已更新</span>
+                <span><Users />12个专业Agent可用</span>
+                <span><FileChartColumn />7个数据集已连接</span>
               </div>
-              <p className="mt-1 text-lg font-bold tracking-[-0.025em] sm:text-xl">{greeting}，{accountName}</p>
-              <p className="mt-0.5 text-xs leading-5 text-muted-foreground">从一个清晰的问题开始，在同一工作区完成取数、分析、验证与可视化。</p>
             </div>
-            {projects.length > 0 ? (
-              <div className="hidden items-center gap-4 pb-0.5 text-[11px] text-muted-foreground sm:flex">
-                <span><strong className="mr-1 text-sm text-foreground">{projects.length}</strong>研究</span>
-                {runningProjects > 0 ? <span><strong className="mr-1 text-sm text-amber-700 dark:text-amber-400">{runningProjects}</strong>运行中</span> : null}
-                {readyProjects > 0 ? <span><strong className="mr-1 text-sm text-emerald-700 dark:text-emerald-400">{readyProjects}</strong>成果就绪</span> : null}
+            <div className="home-market-visual" aria-hidden="true">
+              <svg viewBox="0 0 620 190" preserveAspectRatio="none">
+                <defs>
+                  <linearGradient id="homeMarketGlow" x1="0" x2="1">
+                    <stop offset="0" stopColor="#f3c47f" stopOpacity="0.12" />
+                    <stop offset="0.62" stopColor="#ffd99a" stopOpacity="0.92" />
+                    <stop offset="1" stopColor="#efb664" stopOpacity="0.34" />
+                  </linearGradient>
+                  <filter id="homeMarketBlur"><feGaussianBlur stdDeviation="2.2" /></filter>
+                </defs>
+                <path className="home-market-area" d="M8 158 C66 151 82 124 126 130 S192 82 242 101 S311 58 360 76 S426 48 466 57 S538 26 612 37 L612 190 L8 190 Z" />
+                <path className="home-market-echo home-market-echo-low" d="M8 169 C70 158 104 151 154 158 S235 125 286 139 S365 97 421 111 S512 72 612 80" />
+                <path className="home-market-echo home-market-echo-high" d="M8 139 C65 134 91 103 138 112 S205 58 251 78 S320 31 373 49 S443 25 486 36 S551 12 612 19" />
+                <path className="home-market-glow" d="M8 158 C66 151 82 124 126 130 S192 82 242 101 S311 58 360 76 S426 48 466 57 S538 26 612 37" />
+                <path className="home-market-line" d="M8 158 C66 151 82 124 126 130 S192 82 242 101 S311 58 360 76 S426 48 466 57 S538 26 612 37" />
+                {[8, 126, 242, 360, 466, 612].map((x, index) => (
+                  <circle key={x} cx={x} cy={[158, 130, 101, 76, 57, 37][index]} r="3.5" />
+                ))}
+              </svg>
+              <div className="home-candles">
+                {MARKET_CANDLES.map((candle, index) => (
+                  <i
+                    key={index}
+                    className={candle.rising ? "is-rising" : "is-falling"}
+                    style={{
+                      bottom: `${candle.bottom}%`,
+                      height: `${candle.body}%`,
+                      "--wick-low": `${candle.wickLow}%`,
+                      "--wick-high": `${candle.wickHigh}%`,
+                    } as React.CSSProperties}
+                  />
+                ))}
               </div>
-            ) : null}
+            </div>
           </motion.section>
 
           {attentionProject ? (
@@ -776,7 +842,30 @@ export default function HomePage() {
             </motion.button>
           ) : null}
 
-          <section className="mt-2 sm:mt-3">
+          <section className="home-workspace mt-2 sm:mt-3">
+            <svg className="home-dialog-side-curves" viewBox="0 0 150 520" preserveAspectRatio="none" aria-hidden="true">
+              <defs>
+                <linearGradient id="homeDialogSideGold" x1="0" x2="1">
+                  <stop offset="0" stopColor="#b77a20" stopOpacity="0.15" />
+                  <stop offset="0.62" stopColor="#f5bd54" stopOpacity="0.96" />
+                  <stop offset="1" stopColor="#ffe3a0" stopOpacity="0.48" />
+                </linearGradient>
+                <filter id="homeDialogSideGlow" x="-40%" y="-40%" width="180%" height="180%">
+                  <feGaussianBlur stdDeviation="4" />
+                </filter>
+              </defs>
+              <g className="home-dialog-side-fine-lines">
+                <path d="M-10 88 C34 104 91 148 150 184" />
+                <path d="M-10 116 C38 130 94 165 150 197" />
+                <path d="M-10 145 C43 157 99 181 150 210" />
+                <path d="M-10 458 C42 416 98 300 150 244" />
+                <path d="M-10 482 C48 438 105 326 150 261" />
+                <path d="M-10 506 C55 461 111 352 150 278" />
+              </g>
+              <path className="home-dialog-side-halo" d="M-10 446 C38 410 82 318 112 276 S136 237 150 226" />
+              <path className="home-dialog-side-line" d="M-10 446 C38 410 82 318 112 276 S136 237 150 226" />
+              <circle cx="78" cy="329" r="4.5" />
+            </svg>
             <motion.article
               id="task-input"
               initial={{ opacity: 0, y: 18 }}
@@ -786,43 +875,13 @@ export default function HomePage() {
             >
               <div className="pointer-events-none absolute inset-0 -z-30 bg-[linear-gradient(145deg,hsl(var(--background)),hsl(var(--primary)/0.04)_52%,hsl(var(--background)))]" />
               <div className="pointer-events-none absolute left-1/2 top-2 -z-20 h-64 w-[58rem] max-w-[94vw] -translate-x-1/2 rounded-full bg-primary/[0.075] blur-3xl" />
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute -right-8 -top-8 -z-10 h-48 w-40 opacity-[0.13] mix-blend-multiply [mask-image:radial-gradient(ellipse_at_62%_42%,black_32%,transparent_76%)] sm:-right-4 sm:-top-24 sm:h-[32rem] sm:w-[26rem] sm:opacity-[0.16] dark:opacity-[0.075] dark:mix-blend-screen"
-              >
-                <Image
-                  src={homeAnimeResearcher}
-                  alt=""
-                  fill
-                  sizes="(max-width: 640px) 160px, 416px"
-                  className="object-cover object-top saturate-[1.02]"
-                />
-              </div>
-
               <div className="relative z-10">
-                <div className="text-center">
-                  <h1 className="text-[1.9rem] font-bold tracking-[-0.045em] sm:text-[2.45rem]">今天想研究什么？</h1>
-                  <p className="mx-auto mt-1.5 max-w-2xl text-xs leading-5 text-muted-foreground sm:text-sm">
-                    <span className="sm:hidden">说清标的、时间和目标。</span>
-                    <span className="hidden sm:inline">描述标的、时间范围和希望得到的结论，系统会自动补全取数、证据与验证步骤。</span>
-                  </p>
-                  <Link
-                    href="/skills"
-                    className="group mx-auto mt-3 inline-flex min-h-9 max-w-[calc(100vw-2rem)] items-center gap-2 rounded-full border border-primary/20 bg-background/75 px-3.5 py-1.5 text-[11px] font-medium text-muted-foreground shadow-sm backdrop-blur-sm transition-colors hover:border-primary/45 hover:bg-primary/[0.055] hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 sm:text-xs"
-                    aria-label="进入 Skills Market，发现更多研究能力"
-                  >
-                    <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
-                      <Blocks className="h-3 w-3" />
-                    </span>
-                    <span className="truncate">
-                      <span className="font-semibold text-foreground">探索 Skills Market</span>
-                      <span className="hidden sm:inline">，发现更多分析模板与数据工具</span>
-                    </span>
-                    <ArrowRight className="h-3.5 w-3.5 shrink-0 text-primary transition-transform group-hover:translate-x-0.5" />
-                  </Link>
+                <div className="home-workbench-heading">
+                  <h2>选择一项投研任务</h2>
+                  <span>专业投研Agent已连接 <i aria-hidden="true" /></span>
                 </div>
 
-                <div role="tablist" aria-label="研究类型" className="mx-auto mt-3 flex max-w-full snap-x snap-mandatory justify-start gap-3 overflow-x-auto overscroll-x-contain px-1 [scrollbar-width:none] sm:justify-center [&::-webkit-scrollbar]:hidden">
+                <div role="tablist" aria-label="研究类型" className="home-research-tabs">
                   {readyCapabilities.slice(0, 4).map((capability, index) => (
                     <button
                       key={capability.id}
@@ -844,7 +903,7 @@ export default function HomePage() {
                   ))}
                 </div>
 
-                <div className="mx-auto mt-2.5 w-full max-w-[70rem]">
+                <div className="mt-2.5 w-full">
                   <CreateTaskForm
                     prompt={prompt}
                     onPromptChange={setPrompt}
@@ -866,11 +925,11 @@ export default function HomePage() {
                 </div>
 
                 {creationStep ? (
-                  <p role="status" aria-live="polite" className="mx-auto mt-2 flex min-h-6 max-w-[70rem] items-center justify-center gap-2 text-xs font-medium text-primary">
+                  <p role="status" aria-live="polite" className="mt-2 flex min-h-6 w-full items-center justify-center gap-2 text-xs font-medium text-primary">
                     <RefreshCcw className="h-3.5 w-3.5 animate-spin motion-reduce:animate-none" />{creationStep}
                   </p>
                 ) : normalizedPrompt ? (
-                  <div aria-live="polite" className="mx-auto mt-2.5 flex max-w-[70rem] flex-wrap items-center justify-center gap-1.5 text-[11px]">
+                  <div aria-live="polite" className="mt-2.5 flex w-full flex-wrap items-center justify-center gap-1.5 text-[11px]">
                     <span className="mr-1 inline-flex items-center gap-1 font-semibold text-muted-foreground"><Sparkles className="h-3 w-3 text-primary" />提交后由所选大模型解析</span>
                     <span className="inline-flex min-h-7 items-center rounded-full border border-border/70 bg-background/75 px-2.5 text-foreground">标的原文保真</span>
                     <span className="inline-flex min-h-7 items-center rounded-full border border-border/70 bg-background/75 px-2.5 text-foreground">Resolver 校验证券代码</span>
@@ -878,7 +937,7 @@ export default function HomePage() {
                   </div>
                 ) : null}
 
-                <div className="mx-auto mt-3 flex max-w-full snap-x snap-mandatory items-center justify-start gap-3 overflow-x-auto overscroll-x-contain pb-1 [scrollbar-width:none] sm:justify-center [&::-webkit-scrollbar]:hidden">
+                <div className="mt-2 flex max-w-full snap-x snap-mandatory items-center justify-start gap-3 overflow-x-auto overscroll-x-contain [scrollbar-width:none] sm:justify-center [&::-webkit-scrollbar]:hidden">
                   <span className="shrink-0 text-[11px] font-semibold text-muted-foreground">试试</span>
                   {RESEARCH_STARTERS.map((starter) => (
                     <button
@@ -893,6 +952,25 @@ export default function HomePage() {
                 </div>
               </div>
             </motion.article>
+            <aside className="home-delivery-rail hidden xl:flex" aria-label="研究与交付">
+              <section>
+                <h2>研究与交付</h2>
+                <div className="home-rail-group">
+                  <button type="button" className="is-active" onClick={() => document.getElementById("task-input")?.scrollIntoView({ behavior: "smooth" })}><LayoutDashboard /><span><strong>研究工作台</strong><small>全面增强投研流程与智能执行</small></span></button>
+                  <button type="button" onClick={() => router.push("/strategy-platform")}><FlaskConical /><span><strong>策略实验室</strong><small>策略测试、回溯</small></span></button>
+                  <button type="button" onClick={() => router.push("/research-reports")}><FileChartColumn /><span><strong>投研情报</strong><small>资讯切脉、组合卡片解读</small></span></button>
+                </div>
+              </section>
+              <section>
+                <h2>能力与治理</h2>
+                <div className="home-rail-group">
+                  <button type="button" onClick={() => router.push("/skills")}><Blocks /><span><strong>能力中心</strong><small>Agent技能与模型管理</small></span></button>
+                  <button type="button" onClick={() => router.push("/eval-platform")}><BarChart3 /><span><strong>评测平台</strong><small>模型评测与策略有效性验证</small></span></button>
+                  <button type="button" onClick={() => router.push("/ops-platform")}><ShieldCheck /><span><strong>行研治理</strong><small>权限、标准与合规管理</small></span></button>
+                  <button type="button" onClick={() => router.push("/business-knowledge")}><BookOpen /><span><strong>业务知识</strong><small>知识沉淀、检索与复用</small></span></button>
+                </div>
+              </section>
+            </aside>
           </section>
 
           {projectsError ? (
@@ -902,33 +980,36 @@ export default function HomePage() {
             </div>
           ) : null}
 
-          {recentResults.length > 0 ? (
+          <div className="home-recent-grid">
             <motion.section
               id="recent-results"
               initial={{ opacity: 0, y: 14 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.4, delay: 0.14, ease: "easeOut" }}
-              className="mt-5"
+              className="home-recent-panel"
             >
               <div className="flex items-end justify-between gap-3">
-                <div><h2 className="text-lg font-bold tracking-tight">最近成果</h2><p className="mt-0.5 text-xs text-muted-foreground">直接查看已经完成的数据、证据与可视化结论。</p></div>
+                <div><h2 className="text-lg font-bold tracking-tight">最近成果</h2><p className="mt-0.5 text-xs text-muted-foreground">已完成的数据、证据与可视化结论</p></div>
                 <Button type="button" variant="ghost" size="sm" onClick={() => router.push("/research-reports")} className="min-h-11 gap-1 rounded-none border-b border-border px-1 text-xs">成果中心<ChevronRight className="h-3.5 w-3.5" /></Button>
               </div>
-              <div className="mt-2 divide-y divide-border border-y border-border/70">{recentResults.map(renderProjectRow)}</div>
+              {recentResults.length > 0 ? (
+                <div className="mt-2 divide-y divide-border border-y border-border/70">{recentResults.map(renderProjectRow)}</div>
+              ) : (
+                <div className="mt-2 border-y border-dashed border-border py-5 text-center text-xs text-muted-foreground">完成研究后，成果会展示在这里。</div>
+              )}
             </motion.section>
-          ) : null}
 
-          <motion.section
-            id="recent-projects"
-            initial={{ opacity: 0, y: 18 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.45, delay: 0.18, ease: "easeOut" }}
-            className="mt-5 sm:mt-6"
-          >
+            <motion.section
+              id="recent-projects"
+              initial={{ opacity: 0, y: 18 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.45, delay: 0.18, ease: "easeOut" }}
+              className="home-recent-panel"
+            >
             <div className="flex items-end justify-between gap-3">
               <div>
-                <h2 className="text-lg font-bold tracking-tight">继续研究</h2>
-                <p className="mt-0.5 text-xs text-muted-foreground">草稿、运行中与需要处理的任务会优先出现在这里。</p>
+                <h2 className="text-lg font-bold tracking-tight">最新研究</h2>
+                <p className="mt-0.5 text-xs text-muted-foreground">草稿、运行中与需要处理的研究</p>
               </div>
               <Button type="button" variant="ghost" size="sm" onClick={() => setTaskDrawerOpen(true)} className="min-h-11 gap-1 rounded-none border-b border-border px-1 text-xs">
                 查看全部 {projects.length > 0 ? `(${projects.length})` : ""}<ChevronRight className="h-3.5 w-3.5" />
@@ -946,9 +1027,18 @@ export default function HomePage() {
             ) : (
               <div className="mt-2 border-y border-dashed border-border py-6 text-center"><p className="text-sm font-semibold">从上面的示例开始第一项研究</p><p className="mt-1 text-xs text-muted-foreground">系统会保留问题、数据来源、分析过程和最终成果。</p></div>
             )}
-          </motion.section>
+            </motion.section>
+          </div>
         </div>
+
       </main>
+
+      <footer className="home-capability-footer hidden md:grid" aria-label="平台能力">
+        <div><Bot /><span>智能 Agent 驱动</span></div>
+        <div><Database /><span>全域数据接入</span></div>
+        <div><BarChart3 /><span>策略可回溯验证</span></div>
+        <div><Building2 /><span>企业级行研治理</span></div>
+      </footer>
 
       <nav className="fixed inset-x-0 bottom-0 z-40 grid h-[calc(4rem+env(safe-area-inset-bottom))] grid-cols-4 border-t border-border/80 bg-background/95 px-2 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl md:hidden" aria-label="移动端首页导航">
         <button type="button" aria-current="page" className="flex min-h-11 flex-col items-center justify-center gap-0.5 border-t-2 border-primary text-[10px] font-semibold text-primary"><Home className="h-4 w-4" />首页</button>

@@ -83,6 +83,7 @@ export default function ChatLog({
   const messagesRef = useRef<ChatMessage[]>([]);
   const latestMessageCursorRef = useRef<MessageCursor | null>(null);
   const isHistorySyncingRef = useRef(false);
+  const historySyncAbortControllerRef = useRef<AbortController | null>(null);
   const hasLoadedInitialDataRef = useRef(false);
   const sseFallbackTimerRef = useRef<ReturnType<typeof setTimeout> | null>(
     null,
@@ -1074,6 +1075,8 @@ export default function ChatLog({
     }
 
     isHistorySyncingRef.current = true;
+    const controller = new AbortController();
+    historySyncAbortControllerRef.current = controller;
 
     try {
       const cursor = latestMessageCursorRef.current;
@@ -1089,6 +1092,7 @@ export default function ChatLog({
       });
       const response = await fetch(
         `${API_BASE}/api/chat/${projectId}/messages?${params.toString()}`,
+        { signal: controller.signal },
       );
       if (!response.ok) {
         return;
@@ -1113,11 +1117,21 @@ export default function ChatLog({
         setMessages((prev) => integrateMessages(prev, normalized));
       }
     } catch (error) {
-      if (process.env.NODE_ENV === "development") {
+      const transientNetworkFailure =
+        error instanceof TypeError &&
+        /failed to fetch|networkerror|load failed/i.test(error.message);
+      const expectedInterruption =
+        controller.signal.aborted ||
+        (error instanceof Error && error.name === "AbortError") ||
+        transientNetworkFailure;
+      if (process.env.NODE_ENV === "development" && !expectedInterruption) {
         console.warn("[ChatLog] Incremental history sync failed:", error);
       }
     } finally {
-      isHistorySyncingRef.current = false;
+      if (historySyncAbortControllerRef.current === controller) {
+        historySyncAbortControllerRef.current = null;
+        isHistorySyncingRef.current = false;
+      }
     }
   }, [projectId, ensureStableMessageId, loadChatHistory]);
 
@@ -1261,6 +1275,9 @@ export default function ChatLog({
 
     return () => {
       mounted = false;
+      historySyncAbortControllerRef.current?.abort();
+      historySyncAbortControllerRef.current = null;
+      isHistorySyncingRef.current = false;
       if (historyPollIntervalRef.current) {
         clearInterval(historyPollIntervalRef.current);
         historyPollIntervalRef.current = null;

@@ -18,6 +18,9 @@ interface PrefetchResult {
 
 const MARKET_API_BASE_URL = process.env.QUANTPILOT_MARKET_API_URL ?? 'http://127.0.0.1:8000';
 const FETCH_TIMEOUT_MS = Number.parseInt(process.env.QUANTPILOT_MARKET_PREFETCH_TIMEOUT_MS ?? '', 10) || 12_000;
+const SERIES_FETCH_TIMEOUT_MS =
+  Number.parseInt(process.env.QUANTPILOT_MARKET_SERIES_PREFETCH_TIMEOUT_MS ?? '', 10) ||
+  Math.max(FETCH_TIMEOUT_MS, 45_000);
 const SCREENER_FETCH_TIMEOUT_MS =
   Number.parseInt(process.env.QUANTPILOT_SCREENER_PREFETCH_TIMEOUT_MS ?? '', 10) || Math.max(FETCH_TIMEOUT_MS, 45_000);
 
@@ -758,34 +761,47 @@ function buildLiquiditySummary(assets: JsonRecord[]): JsonRecord {
 async function fetchJson(
   endpoint: string,
   init: RequestInit = {},
-  options: { timeoutMs?: number } = {}
+  options: { timeoutMs?: number; retries?: number; retryDelayMs?: number } = {}
 ): Promise<JsonRecord> {
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), options.timeoutMs ?? FETCH_TIMEOUT_MS);
-  try {
-    const response = await fetch(`${MARKET_API_BASE_URL}${endpoint}`, {
-      ...init,
-      signal: controller.signal,
-      cache: 'no-store',
-      headers: {
-        ...(init.body ? { 'Content-Type': 'application/json' } : {}),
-        ...(init.headers ?? {}),
-      },
-    });
-    const text = await response.text();
-    if (!response.ok) {
-      throw new Error(`${endpoint} 返回 HTTP ${response.status}: ${text.slice(0, 500)}`);
+  const retries = Math.max(0, Math.floor(options.retries ?? 0));
+  let lastError: unknown;
+  for (let attempt = 0; attempt <= retries; attempt += 1) {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), options.timeoutMs ?? FETCH_TIMEOUT_MS);
+    try {
+      const response = await fetch(`${MARKET_API_BASE_URL}${endpoint}`, {
+        ...init,
+        signal: controller.signal,
+        cache: 'no-store',
+        headers: {
+          ...(init.body ? { 'Content-Type': 'application/json' } : {}),
+          ...(init.headers ?? {}),
+        },
+      });
+      const text = await response.text();
+      if (!response.ok) {
+        throw new Error(`${endpoint} 返回 HTTP ${response.status}: ${text.slice(0, 500)}`);
+      }
+      const parsed = JSON.parse(text);
+      const record = asRecord(parsed);
+      if (!record) {
+        throw new Error(`${endpoint} 未返回 JSON 对象。`);
+      }
+      return record;
+    } catch (error) {
+      lastError = error;
+      if (attempt >= retries) throw error;
+      await new Promise((resolve) => setTimeout(resolve, options.retryDelayMs ?? 500 * (attempt + 1)));
+    } finally {
+      clearTimeout(timeout);
     }
-    const parsed = JSON.parse(text);
-    const record = asRecord(parsed);
-    if (!record) {
-      throw new Error(`${endpoint} 未返回 JSON 对象。`);
-    }
-    return record;
-  } finally {
-    clearTimeout(timeout);
   }
+  throw lastError;
 }
+
+export const __dataPrefetchTesting = {
+  fetchJson,
+};
 
 async function writeJson(filePath: string, value: unknown) {
   await fs.mkdir(path.dirname(filePath), { recursive: true });
@@ -1707,7 +1723,11 @@ async function fetchSymbolDataset(params: {
 
   if (params.plan.dataRequirements.some((endpoint) => endpoint.includes('/quotes/history/'))) {
     try {
-      kline = await fetchJson(`/api/v1/quotes/history/${params.symbol}?period=daily&adjustment=qfq&limit=${historyLimit}`);
+      kline = await fetchJson(
+        `/api/v1/quotes/history/${params.symbol}?period=daily&adjustment=qfq&limit=${historyLimit}`,
+        {},
+        { timeoutMs: SERIES_FETCH_TIMEOUT_MS, retries: 2 },
+      );
       const filePath = path.join(symbolRawDir, 'kline-daily-qfq.json');
       await writeJson(filePath, kline);
       params.rawFiles.push(path.relative(params.projectPath, filePath).replaceAll(path.sep, '/'));
@@ -1723,7 +1743,9 @@ async function fetchSymbolDataset(params: {
   ) {
     try {
       technicalIndicators = await fetchJson(
-        `/api/v1/indicators/technical/${params.symbol}?period=daily&adjustment=qfq&limit=${historyLimit}`
+        `/api/v1/indicators/technical/${params.symbol}?period=daily&adjustment=qfq&limit=${historyLimit}`,
+        {},
+        { timeoutMs: SERIES_FETCH_TIMEOUT_MS, retries: 2 },
       );
       const filePath = path.join(symbolRawDir, 'technical-indicators.json');
       await writeJson(filePath, technicalIndicators);

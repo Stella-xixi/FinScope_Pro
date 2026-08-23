@@ -67,6 +67,8 @@ const DEFAULT_MAX_REPAIR_ATTEMPTS =
     ? configuredMaxRepairAttempts
     : 3;
 const stateLocks = new Map<string, Promise<void>>();
+const WINDOWS_RENAME_RETRY_CODES = new Set(['EPERM', 'EACCES', 'EBUSY']);
+const MAX_RENAME_ATTEMPTS = 9;
 
 const STEP_LABELS: Record<QuantGenerationStepId, string> = {
   request_received: '接收请求',
@@ -115,8 +117,29 @@ async function writeState(projectPath: string, state: QuantGenerationState) {
   const filePath = statePath(projectPath);
   await fs.mkdir(path.dirname(filePath), { recursive: true });
   const temporaryPath = `${filePath}.${process.pid}.${Date.now()}.tmp`;
-  await fs.writeFile(temporaryPath, `${JSON.stringify(state, null, 2)}\n`, 'utf8');
-  await fs.rename(temporaryPath, filePath);
+  try {
+    await fs.writeFile(temporaryPath, `${JSON.stringify(state, null, 2)}\n`, 'utf8');
+
+    for (let attempt = 0; ; attempt += 1) {
+      try {
+        await fs.rename(temporaryPath, filePath);
+        break;
+      } catch (error) {
+        const code = (error as NodeJS.ErrnoException).code ?? '';
+        if (!WINDOWS_RENAME_RETRY_CODES.has(code) || attempt >= MAX_RENAME_ATTEMPTS - 1) {
+          throw error;
+        }
+
+        // Windows can briefly deny replacement while the status endpoint,
+        // an indexer or antivirus process has the destination file open.
+        // Keep the same complete temp file and retry the atomic replacement.
+        const delayMs = Math.min(15 * 2 ** attempt, 250);
+        await new Promise((resolve) => setTimeout(resolve, delayMs));
+      }
+    }
+  } finally {
+    await fs.unlink(temporaryPath).catch(() => undefined);
+  }
 }
 
 async function withStateLock<T>(projectPath: string, task: () => Promise<T>): Promise<T> {

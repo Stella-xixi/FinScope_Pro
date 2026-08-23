@@ -330,7 +330,13 @@ async function clearStaleNextDevLock() {
 
 async function clearNextDevStartupCaches() {
   await Promise.all([
-    fs.rm(path.join(rootDir, '.next', 'dev', 'cache', 'webpack'), { recursive: true, force: true }),
+    // Next 16 uses Turbopack in development. Its emitted client chunks live in
+    // .next/dev/static and can survive a stopped/restarted server even when the
+    // old webpack cache is removed. Reusing those chunks with a freshly emitted
+    // server module map causes "Failed to load chunk" errors for next/dynamic
+    // imports. Both directories are generated and safe to recreate on startup.
+    fs.rm(path.join(rootDir, '.next', 'dev', 'cache'), { recursive: true, force: true }),
+    fs.rm(path.join(rootDir, '.next', 'dev', 'static'), { recursive: true, force: true }),
     clearStaleNextDevLock(),
   ]);
 }

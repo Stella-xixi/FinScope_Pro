@@ -171,6 +171,7 @@ describe('restoreQuantDashboardTemplate', () => {
     expect(nextConfig).not.toContain('outputFileTracingRoot: workspaceRoot');
     expect(nextConfig).not.toContain('root: workspaceRoot');
     expect(buildScript).toContain("defaultBundlerArgs = hasBundlerFlag ? [] : ['--webpack']");
+    expect(buildScript).toContain('process.exit(0)');
     expect(devScript).toContain("defaultBundlerArgs = hasBundlerFlag ? [] : ['--webpack']");
   });
 

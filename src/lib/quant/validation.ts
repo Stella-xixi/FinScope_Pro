@@ -1,4 +1,5 @@
 import { spawn } from 'child_process';
+import { createHash } from 'node:crypto';
 import fs from 'fs/promises';
 import path from 'path';
 import { serializeMessage } from '@/lib/serializers/chat';
@@ -24,6 +25,7 @@ import {
   buildGeneratedProjectEnv,
   wrapGeneratedProjectCommand,
 } from '@/lib/security/generated-project-sandbox';
+import { terminatePreviewProcessTree } from '@/lib/services/preview-process-tree';
 
 export type QuantValidationCheckStatus = 'passed' | 'failed' | 'warning';
 export type QuantValidationStatus = 'passed' | 'failed';
@@ -167,6 +169,7 @@ const VALIDATION_STALE_ARTIFACT_PATHS = [
   'evidence/image_extraction.json',
   'package.json',
 ];
+const WORKSPACE_MUTATION_JOURNAL_DIRECTORY = '.pi-mutation-journal';
 const DASHBOARD_TEMPLATE_RESTORE_CHECK_IDS = new Set([
   'next_build',
   'preview_http_200',
@@ -180,7 +183,7 @@ const DASHBOARD_TEMPLATE_PROTECTED_ARTIFACT_PATHS = [
   'evidence/sources.json',
   'evidence/data_quality.json',
 ] as const;
-const BUILD_TIMEOUT_MS = Number.parseInt(process.env.QUANTPILOT_VALIDATION_BUILD_TIMEOUT_MS ?? '', 10) || 180_000;
+const BUILD_TIMEOUT_MS = Number.parseInt(process.env.QUANTPILOT_VALIDATION_BUILD_TIMEOUT_MS ?? '', 10) || 300_000;
 const PREVIEW_HTTP_TIMEOUT_MS = Number.parseInt(process.env.QUANTPILOT_VALIDATION_HTTP_TIMEOUT_MS ?? '', 10) || 45_000;
 const FETCH_TIMEOUT_MS = 5_000;
 const OUTPUT_TAIL_LIMIT = 12_000;
@@ -424,8 +427,10 @@ async function runCommand(
     const timeout = setTimeout(() => {
       timedOut = true;
       append(`\n[FinScope Pro validation] 命令超过 ${timeoutMs}ms，正在终止。\n`);
-      child.kill('SIGTERM');
-      killTimer = setTimeout(() => child.kill('SIGKILL'), 5_000);
+      void terminatePreviewProcessTree(child);
+      killTimer = setTimeout(() => {
+        try { child.kill('SIGKILL'); } catch { /* Process tree already exited. */ }
+      }, 5_000);
     }, timeoutMs);
 
     child.stdout?.on('data', append);
@@ -3024,6 +3029,95 @@ async function validateQuantProjectUnlocked(params: ValidateQuantProjectParams):
   return report;
 }
 
+/**
+ * A formatter, copy operation, or workspace recovery may rewrite an artifact
+ * with byte-identical content after validation. Its mtime changes, but the
+ * accepted artifact does not. Applied mutation journals provide the last
+ * content hashes that were present before the report, so only a real content
+ * change should invalidate that report.
+ */
+async function discardContentEquivalentArtifactTouches(params: {
+  projectPath: string;
+  reportMtimeMs: number;
+  artifacts: QuantValidationArtifactMtime[];
+}): Promise<QuantValidationArtifactMtime[]> {
+  const suspicious = params.artifacts.filter(
+    (artifact) => artifact.mtimeMs > params.reportMtimeMs,
+  );
+  if (suspicious.length === 0) return params.artifacts;
+
+  const suspiciousPaths = new Set(suspicious.map((artifact) => artifact.path));
+  const coveredHashes = new Map<string, Set<string>>();
+  const journalRoot = path.join(
+    params.projectPath,
+    WORKSPACE_MUTATION_JOURNAL_DIRECTORY,
+  );
+  const journalEntries = await fs
+    .readdir(journalRoot, { withFileTypes: true })
+    .catch(() => []);
+
+  await Promise.all(
+    journalEntries
+      .filter((entry) => entry.isDirectory())
+      .map(async (entry) => {
+        const manifestPath = path.join(journalRoot, entry.name, 'manifest.json');
+        const raw = await fs.readFile(manifestPath, 'utf8').catch(() => null);
+        if (!raw) return;
+        try {
+          const manifest = JSON.parse(raw) as {
+            state?: string;
+            createdAt?: string;
+            files?: Array<{ target?: string; afterSha256?: string }>;
+          };
+          const createdAt = Date.parse(manifest.createdAt ?? '');
+          if (
+            manifest.state !== 'applied' ||
+            !Number.isFinite(createdAt) ||
+            createdAt > params.reportMtimeMs ||
+            !Array.isArray(manifest.files)
+          ) {
+            return;
+          }
+          for (const file of manifest.files) {
+            const target = file.target?.replaceAll('\\', '/');
+            const hash = file.afterSha256?.toLowerCase();
+            if (
+              !target ||
+              !suspiciousPaths.has(target) ||
+              !hash ||
+              !/^[a-f0-9]{64}$/.test(hash)
+            ) {
+              continue;
+            }
+            const hashes = coveredHashes.get(target) ?? new Set<string>();
+            hashes.add(hash);
+            coveredHashes.set(target, hashes);
+          }
+        } catch {
+          // An incomplete journal cannot prove content equivalence.
+        }
+      }),
+  );
+
+  const equivalentPaths = new Set<string>();
+  await Promise.all(
+    suspicious.map(async (artifact) => {
+      const baselines = coveredHashes.get(artifact.path);
+      if (!baselines?.size) return;
+      const content = await fs
+        .readFile(path.join(params.projectPath, artifact.path))
+        .catch(() => null);
+      if (!content) return;
+      const currentHash = createHash('sha256').update(content).digest('hex');
+      if (baselines.has(currentHash)) equivalentPaths.add(artifact.path);
+    }),
+  );
+
+  return params.artifacts.filter(
+    (artifact) => !equivalentPaths.has(artifact.path),
+  );
+}
+
 export async function readQuantValidationReport(projectPath: string): Promise<QuantValidationReport | null> {
   const resolvedProjectPath = path.resolve(/*turbopackIgnore: true*/ projectPath);
   const reportPath = validationReportPath(resolvedProjectPath);
@@ -3037,7 +3131,7 @@ export async function readQuantValidationReport(projectPath: string): Promise<Qu
     if (!parsed || typeof parsed !== 'object') {
       return null;
     }
-    const [reportStat, artifactStats, currentRunId] = await Promise.all([
+    const [reportStat, rawArtifactStats, currentRunId] = await Promise.all([
       fs.stat(reportPath).catch(() => null),
       Promise.all(
         VALIDATION_STALE_ARTIFACT_PATHS.map(async (relativePath) => {
@@ -3052,13 +3146,18 @@ export async function readQuantValidationReport(projectPath: string): Promise<Qu
       readCurrentQuantRunId(resolvedProjectPath),
     ]);
     if (reportStat) {
+      const artifactStats = await discardContentEquivalentArtifactTouches({
+        projectPath: resolvedProjectPath,
+        reportMtimeMs: reportStat.mtimeMs,
+        artifacts: rawArtifactStats.filter(
+          (artifact): artifact is QuantValidationArtifactMtime => artifact !== null,
+        ),
+      });
       const freshness = assessQuantValidationReportFreshness({
         reportRunId: parsed.runId,
         currentRunId,
         reportMtimeMs: reportStat.mtimeMs,
-        artifacts: artifactStats.filter(
-          (artifact): artifact is QuantValidationArtifactMtime => artifact !== null,
-        ),
+        artifacts: artifactStats,
       });
       if (freshness.stale) {
         const staleBecauseRunChanged = freshness.reasons.includes('run_id_mismatch');

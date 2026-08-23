@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import os
 
+from finscope_market_data import cli
 from finscope_market_data.cli import load_market_environment
 
 
@@ -34,3 +35,11 @@ def test_market_environment_never_overrides_injected_runtime_secret(tmp_path, mo
     load_market_environment(tmp_path)
 
     assert os.environ["REDIS_URL"] == "rediss://injected:6380/0"
+
+
+def test_market_process_uses_selector_event_loop() -> None:
+    loop = cli.selector_loop_factory()
+    try:
+        assert isinstance(loop, cli.asyncio.SelectorEventLoop)
+    finally:
+        loop.close()

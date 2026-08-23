@@ -54,7 +54,7 @@ function normalizeLevel(level: string | null) {
 
 function logLevelClass(level: string | null) {
   const normalized = normalizeLevel(level);
-  if (normalized === "error") return "text-red-300";
+  if (normalized === "error") return "text-violet-300";
   if (normalized === "warning") return "text-amber-300";
   if (normalized === "info") return "text-sky-300";
   return "text-slate-500";
@@ -105,7 +105,7 @@ export function OpsLogsView({ data }: { data: OpsPlatformDashboard }) {
   }, [activeId, keyword, level, range]);
 
   return (
-    <div className="space-y-7">
+    <div className="space-y-7 rounded-2xl border border-[#8f6a3d]/60 bg-[linear-gradient(145deg,#101a1f,#0b1419_58%,#171a15)] p-4 text-[#edf0f2] shadow-[inset_0_1px_0_rgba(226,180,95,.08),0_28px_80px_-40px_rgba(0,0,0,.9)] sm:p-6">
       <OpsSectionHeader eyebrow="RUNTIME LOGS" title="运行日志与故障现场" description="优先查询 Loki 集中日志；可观测组件不可用时自动降级到本地文件，并明确标注时间精度。" />
       <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <OpsMetricCard icon={<ScrollText className="h-4 w-4" />} label="可读日志源" value={`${readableSources.length}/${data.logSources.length}`} helper="集中日志与本地文件统一入口" tone={readableSources.length ? "emerald" : "red"} />
@@ -115,11 +115,11 @@ export function OpsLogsView({ data }: { data: OpsPlatformDashboard }) {
       </section>
 
       <div className="grid gap-4 xl:grid-cols-[280px_minmax(0,1fr)]">
-        <section className="min-w-0 overflow-hidden rounded-xl border border-border/60 bg-card shadow-[0_18px_42px_-34px_hsl(var(--shadow-color)/0.55)]">
+        <section className="min-w-0 overflow-hidden rounded-xl border border-[#3a4a53] bg-[#172329] shadow-[0_18px_42px_-34px_rgba(0,0,0,.8)]">
           <div className="border-b border-border/50 px-4 py-4"><h3 className="text-sm font-bold text-foreground">日志源</h3><p className="mt-1 text-xs leading-5 text-muted-foreground">选择需要排查的运行组件</p></div>
           <div className="flex snap-x gap-2 overflow-x-auto p-3 xl:block xl:space-y-1 xl:overflow-visible xl:p-2">
             {data.logSources.map((source) => (
-              <button key={source.id} type="button" onClick={() => setActiveId(source.id)} className={cn("min-w-[235px] snap-start rounded-lg border px-3 py-3 text-left transition-colors xl:min-w-0 xl:w-full", active?.id === source.id ? "border-primary/25 bg-primary/10" : "border-transparent hover:border-border hover:bg-muted/40")}>
+              <button key={source.id} type="button" onClick={() => setActiveId(source.id)} className={cn("min-w-[235px] snap-start rounded-lg border px-3 py-3 text-left transition-colors xl:min-w-0 xl:w-full", active?.id === source.id ? "border-[#c99a58]/50 bg-[#c99a58]/10" : "border-transparent hover:border-[#3a4a53] hover:bg-white/[.04]")}>
                 <div className="flex items-center justify-between gap-2"><span className="truncate text-sm font-semibold text-foreground">{source.label}</span><OpsStatusBadge status={source.exists ? "ok" : "warning"} label={source.exists ? "可读" : "不可用"} /></div>
                 <p className="mt-1 truncate font-mono text-[10px] text-muted-foreground">{source.path}</p>
                 <p className="mt-2 text-[11px] text-muted-foreground">{source.exists ? `${source.lineCount} 行 · ${source.type === "loki" ? "集中日志" : formatBytes(source.sizeBytes)}` : source.error ?? "尚未生成"}</p>
@@ -128,17 +128,17 @@ export function OpsLogsView({ data }: { data: OpsPlatformDashboard }) {
           </div>
         </section>
 
-        <section className="min-w-0 overflow-hidden rounded-xl border border-border/60 bg-card shadow-[0_18px_42px_-34px_hsl(var(--shadow-color)/0.55)]">
+        <section className="min-w-0 overflow-hidden rounded-xl border border-[#3a4a53] bg-[#172329] shadow-[0_18px_42px_-34px_rgba(0,0,0,.8)]">
           <div className="flex flex-col gap-3 border-b border-border/50 px-4 py-4 sm:flex-row sm:items-start sm:justify-between">
             <div className="min-w-0"><h3 className="text-sm font-bold text-foreground">{active?.label ?? "暂无日志"}</h3><p className="mt-1 truncate font-mono text-[10px] text-muted-foreground">{active?.path ?? "-"}</p></div>
             <div className="flex items-center gap-2">{active && <OpsStatusBadge status={active.exists ? "ok" : "warning"} />}{active?.externalUrl && <Button variant="outline" size="sm" asChild><a href={active.externalUrl} target="_blank" rel="noreferrer"><ExternalLink className="h-3.5 w-3.5" />Grafana</a></Button>}</div>
           </div>
           <div className="space-y-3 border-b border-border/50 px-4 py-4">
             <div className="flex flex-col gap-3 lg:flex-row">
-              <div className="relative min-w-0 flex-1"><Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" /><Input value={keyword} onChange={(event) => setKeyword(event.target.value)} placeholder="搜索内容、级别、时间或行号" className="h-10 bg-background pl-9" aria-label="搜索日志" /></div>
-              <div className="flex flex-wrap gap-1.5">{(["all", "error", "warning", "info"] as LevelFilter[]).map((item) => { const labels: Record<LevelFilter, string> = { all: "全部级别", error: "错误", warning: "警告", info: "信息" }; return <button key={item} type="button" onClick={() => setLevel(item)} className={cn("rounded-lg border px-3 py-2 text-xs font-semibold", level === item ? "border-primary/30 bg-primary/10 text-primary" : "border-border/60 bg-background text-muted-foreground")}>{labels[item]}</button>; })}</div>
+              <div className="relative min-w-0 flex-1"><Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#d8b276]" /><Input value={keyword} onChange={(event) => setKeyword(event.target.value)} placeholder="搜索内容、级别、时间或行号" className="h-10 border-[#6f5736]/55 bg-[#111a1f] pl-9 text-slate-100 placeholder:text-slate-500" aria-label="搜索日志" /></div>
+              <div className="flex flex-wrap gap-1.5">{(["all", "error", "warning", "info"] as LevelFilter[]).map((item) => { const labels: Record<LevelFilter, string> = { all: "全部级别", error: "错误", warning: "警告", info: "信息" }; return <button key={item} type="button" onClick={() => setLevel(item)} className={cn("rounded-lg border px-3 py-2 text-xs font-semibold", level === item ? "border-[#c99a58]/45 bg-[#c99a58]/10 text-[#edc47f]" : "border-[#3a4a53] bg-[#131e23] text-slate-400")}>{labels[item]}</button>; })}</div>
             </div>
-            <div className="flex flex-wrap items-center gap-1.5">{TIME_RANGES.map((item) => <button key={item.id} type="button" onClick={() => setRange(item.id)} className={cn("rounded-full border px-2.5 py-1 text-[11px] font-medium", range === item.id ? "border-primary/30 bg-primary/10 text-primary" : "border-border/60 bg-background text-muted-foreground")}>{item.label}</button>)}<span className="ml-auto text-xs text-muted-foreground">匹配 {filtered.length}/{entries.length} 行 · 已渲染 {visibleEntries.length}</span></div>
+            <div className="flex flex-wrap items-center gap-1.5">{TIME_RANGES.map((item) => <button key={item.id} type="button" onClick={() => setRange(item.id)} className={cn("rounded-full border px-2.5 py-1 text-[11px] font-medium", range === item.id ? "border-[#c99a58]/45 bg-[#c99a58]/10 text-[#edc47f]" : "border-[#3a4a53] bg-[#131e23] text-slate-400")}>{item.label}</button>)}<span className="ml-auto text-xs text-muted-foreground">匹配 {filtered.length}/{entries.length} 行 · 已渲染 {visibleEntries.length}</span></div>
             {approximateCount > 0 && range !== "all" && <p className="rounded-lg border border-amber-500/20 bg-amber-500/10 px-3 py-2 text-xs text-amber-500">{approximateCount} 行缺少原始时间，已按文件更新时间近似筛选。</p>}
           </div>
           {active?.exists && entries.length ? (

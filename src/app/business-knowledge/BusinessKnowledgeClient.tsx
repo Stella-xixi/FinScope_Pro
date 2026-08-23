@@ -1,8 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import Link from "next/link";
 import {
   Activity,
+  ArrowLeft,
   ArrowRight,
   BarChart3,
   BookOpenCheck,
@@ -12,10 +14,12 @@ import {
   CircleAlert,
   Compass,
   Database,
+  Download,
   FileCheck2,
   Layers3,
   LibraryBig,
   LineChart,
+  Plus,
   RefreshCcw,
   Search,
   Server,
@@ -177,25 +181,71 @@ function CapabilityCard({ capability, groupName, onOpen }: {
   onOpen: () => void;
 }) {
   const Icon = CAPABILITY_ICONS[capability.id] ?? Sparkles;
+  const theme = {
+    core_analysis: {
+      accent: "bg-blue-400",
+      border: "border-blue-400/25 hover:border-blue-400/55",
+      icon: "border-blue-400/25 bg-blue-500/12 text-blue-300",
+      label: "text-blue-300",
+      progress: "bg-blue-400",
+      action: "border-blue-400/25 text-blue-300 group-hover:bg-blue-400/10",
+    },
+    market_research: {
+      accent: "bg-cyan-400",
+      border: "border-cyan-400/25 hover:border-cyan-400/55",
+      icon: "border-cyan-400/25 bg-cyan-500/12 text-cyan-300",
+      label: "text-cyan-300",
+      progress: "bg-cyan-400",
+      action: "border-cyan-400/25 text-cyan-300 group-hover:bg-cyan-400/10",
+    },
+    strategy_risk: {
+      accent: "bg-violet-400",
+      border: "border-violet-400/25 hover:border-violet-400/55",
+      icon: "border-violet-400/25 bg-violet-500/12 text-violet-300",
+      label: "text-violet-300",
+      progress: "bg-violet-400",
+      action: "border-violet-400/25 text-violet-300 group-hover:bg-violet-400/10",
+    },
+  }[capability.groupId] ?? {
+    accent: "bg-sky-400",
+    border: "border-sky-400/25 hover:border-sky-400/55",
+    icon: "border-sky-400/25 bg-sky-500/12 text-sky-300",
+    label: "text-sky-300",
+    progress: "bg-sky-400",
+    action: "border-sky-400/25 text-sky-300 group-hover:bg-sky-400/10",
+  };
+
   return (
     <button
       type="button"
       onClick={onOpen}
-      className="group flex min-h-[286px] flex-col rounded-xl border border-border/60 bg-card/90 p-5 text-left shadow-[0_18px_42px_-34px_hsl(var(--shadow-color)/0.55)] transition-all hover:-translate-y-0.5 hover:border-primary/35 hover:shadow-[0_24px_50px_-34px_hsl(var(--primary)/0.35)]"
+      className={cn("group relative flex min-h-[292px] flex-col overflow-hidden rounded-lg border bg-[linear-gradient(155deg,rgba(17,30,39,.98),rgba(7,17,24,.99))] p-5 text-left shadow-[0_18px_42px_-32px_rgba(0,0,0,.95)] transition-all hover:-translate-y-0.5 hover:bg-[linear-gradient(155deg,rgba(20,35,45,.98),rgba(8,19,27,.99))] hover:shadow-[0_24px_48px_-30px_rgba(0,0,0,.95)]", theme.border)}
     >
+      <span className={cn("absolute inset-x-0 top-0 h-1", theme.accent)} />
       <div className="flex items-start justify-between gap-3">
-        <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10 text-primary"><Icon className="h-5 w-5" /></span>
-        <Badge className={cn("font-medium hover:bg-inherit", readinessClass(capability.readiness.status))}>{readinessLabel(capability.readiness.status)}</Badge>
+        <div className="flex min-w-0 items-center gap-3">
+          <span className={cn("flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border", theme.icon)}><Icon className="h-5 w-5" /></span>
+          <div className="min-w-0">
+            <p className={cn("truncate text-[10px] font-semibold tracking-[.12em]", theme.label)}>{groupName}</p>
+            <h3 className="mt-1 truncate text-lg font-semibold text-slate-100">{capability.name}</h3>
+          </div>
+        </div>
+        <Badge className={cn("shrink-0 border px-2 py-1 text-[10px] font-medium hover:bg-inherit", readinessClass(capability.readiness.status))}>{readinessLabel(capability.readiness.status)}</Badge>
       </div>
-      <p className="mt-5 text-[10px] font-bold tracking-[0.14em] text-muted-foreground">{groupName}</p>
-      <h3 className="mt-1 text-lg font-bold text-foreground group-hover:text-primary">{capability.name}</h3>
-      <p className="mt-2 line-clamp-2 text-sm leading-6 text-muted-foreground">{capability.description}</p>
-      <div className="mt-4 flex flex-wrap gap-1.5">
-        {capability.tags.slice(0, 4).map((tag) => <Badge key={tag} variant="outline" className="border-border/60 bg-background/60 text-[10px] text-muted-foreground">{tag}</Badge>)}
+      <p className="mt-5 line-clamp-2 min-h-12 text-[13px] leading-6 text-slate-300">{capability.description}</p>
+      <div className="mt-4">
+        <p className="text-[10px] font-medium text-slate-500">业务关注</p>
+        <div className="mt-2 flex flex-wrap gap-1.5">
+          {capability.tags.slice(0, 4).map((tag) => <span key={tag} className="rounded-md border border-slate-700/60 bg-slate-800/55 px-2 py-1 text-[10px] text-slate-300">{tag}</span>)}
+        </div>
       </div>
-      <div className="mt-auto flex items-center justify-between border-t border-border/40 pt-4 text-xs">
-        <span className="text-muted-foreground">{capability.validationRules.length} 条交付规则</span>
-        <span className="inline-flex items-center gap-1 font-semibold text-primary">查看业务知识 <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" /></span>
+      <div className="mt-auto grid grid-cols-[1fr_auto] items-end gap-4 border-t border-slate-700/50 pt-4">
+        <div>
+          <div className="flex items-center justify-between gap-3 text-[10px]"><span className="text-slate-500">能力成熟度</span><span className={cn("font-semibold", theme.label)}>{capability.readiness.score}%</span></div>
+          <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-700/70"><span className={cn("block h-full rounded-full", theme.progress)} style={{ width: `${capability.readiness.score}%` }} /></div>
+          <p className="mt-2 text-[10px] text-slate-500">{capability.validationRules.length} 条规则 · {capability.expectedArtifacts.length} 项产物</p>
+        </div>
+        <span className={cn("flex h-9 w-9 items-center justify-center rounded-lg border transition-colors", theme.action)}><ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" /></span>
       </div>
     </button>
   );
@@ -288,7 +338,7 @@ function CapabilityDetailSheet({ capability, groupName, open, onOpenChange }: {
   );
 }
 
-function OverviewView({ data, groupNameById, onViewChange, onOpenCapability, onOpenGroup }: {
+function LegacyOverviewView({ data, groupNameById, onViewChange, onOpenCapability, onOpenGroup }: {
   data: CapabilityCenterData;
   groupNameById: Map<string, string>;
   onViewChange: (view: ViewId) => void;
@@ -383,6 +433,200 @@ function OverviewView({ data, groupNameById, onViewChange, onOpenCapability, onO
   );
 }
 
+function OverviewView({ data, groupNameById: _groupNameById, onViewChange, onOpenCapability, onOpenGroup }: {
+  data: CapabilityCenterData;
+  groupNameById: Map<string, string>;
+  onViewChange: (view: ViewId) => void;
+  onOpenCapability: (capability: CapabilityCenterItem) => void;
+  onOpenGroup: (groupId: string) => void;
+}) {
+  const totalRules = data.capabilities.reduce((total, capability) => total + capability.validationRules.length, 0);
+  const metrics = [
+    { label: "业务能力", value: data.summary.capabilities, helper: "覆盖核心业务能力", tone: "blue" },
+    { label: "可直接使用", value: data.summary.readyCapabilities, helper: "开箱即用的能力组件", tone: "cyan" },
+    { label: "知识规则", value: totalRules, helper: "沉淀的知识与规则", tone: "blue" },
+    { label: "支撑 Skills", value: data.summary.skills, helper: "支撑能力的技能项", tone: "cyan" },
+  ] as const;
+  const readyCapabilities = data.capabilities.filter((capability) => capability.readiness.status === "ready").slice(0, 4);
+  const flow = [
+    { title: "业务场景", text: "获取线索与需求。", icon: Target },
+    { title: "分析知识", text: "沉淀问题与逻辑。", icon: Sparkles },
+    { title: "交付契约", text: "涵盖数据与治理。", icon: FileCheck2 },
+    { title: "质量规则", text: "遵循标准与合规。", icon: ShieldCheck },
+  ];
+
+  return (
+    <div className="space-y-12 rounded-2xl border border-[#263b49] bg-[linear-gradient(145deg,#07131d,#06111a_55%,#081722)] p-5 shadow-[inset_0_1px_0_rgba(216,172,101,.08),0_24px_70px_-48px_rgba(0,0,0,.95)] sm:p-7">
+      <section className="grid gap-5 lg:grid-cols-[1.35fr_repeat(4,minmax(0,1fr))]">
+        <div className="flex flex-col justify-center pr-2">
+          <span className="mb-3 h-0.5 w-10 bg-[#c99a58]" />
+          <h2 className="text-2xl font-semibold leading-tight text-white sm:text-3xl">把业务问题，映射为<br />可执行的量化能力</h2>
+          <p className="mt-4 max-w-md text-sm leading-6 text-slate-400">沉淀可复用的知识与模型，连接业务场景与量化能力，驱动一致、高效、可复用的业务交付。</p>
+        </div>
+        {metrics.map((metric) => {
+          return <button key={metric.label} type="button" onClick={() => metric.label === "业务能力" ? onViewChange("capabilities") : undefined} className={cn("group flex min-h-[164px] flex-col rounded-lg border p-4 text-left transition-all hover:-translate-y-0.5", metric.tone === "cyan" ? "border-cyan-400/45 bg-[linear-gradient(145deg,rgba(8,72,89,.7),rgba(7,27,39,.92))]" : "border-blue-400/40 bg-[linear-gradient(145deg,rgba(20,57,105,.75),rgba(8,24,42,.94))]")}>
+            <span className="text-base font-medium text-slate-100">{metric.label}</span>
+            <strong className="mt-5 text-3xl font-semibold tracking-tight text-cyan-300">{metric.value.toLocaleString()}</strong>
+            <p className="mt-auto text-xs leading-5 text-slate-300">{metric.helper}</p>
+          </button>;
+        })}
+      </section>
+
+      <section>
+        <h2 className="mb-4 text-xl font-medium text-white">三类业务领域</h2>
+        <div className="grid gap-4 lg:grid-cols-3">
+          {data.groups.map((group, index) => {
+            const GroupIcon = GROUP_ICONS[group.id] ?? Target;
+            const tones = ["border-blue-400/50 bg-blue-500/10 text-blue-300", "border-cyan-400/50 bg-cyan-500/10 text-cyan-300", "border-violet-400/45 bg-violet-500/10 text-violet-300"];
+            return <button key={group.id} type="button" onClick={() => onOpenGroup(group.id)} className={cn("group flex min-h-[132px] items-center gap-5 rounded-lg border p-5 text-left transition-all hover:-translate-y-0.5", tones[index % tones.length])}>
+              <GroupIcon className="h-8 w-8 shrink-0" />
+              <div className="min-w-0 flex-1"><h3 className="text-base font-medium text-slate-100">{group.name}</h3><p className="mt-2 line-clamp-2 text-xs leading-5 text-slate-300">{group.description}</p></div>
+            </button>;
+          })}
+        </div>
+      </section>
+
+      <section>
+        <h2 className="mb-4 text-xl font-medium text-white">已就绪的业务场景</h2>
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {readyCapabilities.map((capability, index) => {
+            const ScenarioIcon = CAPABILITY_ICONS[capability.id] ?? Activity;
+            return <button key={capability.id} type="button" onClick={() => onOpenCapability(capability)} className={cn("group flex min-h-[124px] items-center gap-4 rounded-lg border p-4 text-left transition-all hover:-translate-y-0.5", index === 2 ? "border-cyan-400/35 bg-cyan-500/[.09]" : "border-slate-500/45 bg-slate-700/25")}>
+              <ScenarioIcon className={cn("h-9 w-9 shrink-0", index === 2 ? "text-cyan-300" : "text-blue-300")} />
+              <div className="min-w-0 flex-1"><h3 className="text-base font-medium text-slate-100">{capability.name}</h3><p className="mt-2 line-clamp-2 text-xs leading-5 text-slate-300">{capability.description}</p></div>
+            </button>;
+          })}
+        </div>
+      </section>
+
+      <section>
+        <h2 className="mb-4 text-xl font-medium text-white">从知识交付的闭环流程</h2>
+        <div className="relative grid gap-4 md:grid-cols-4 md:gap-6">
+          <div className="absolute left-[12.5%] right-[12.5%] top-7 hidden h-px bg-[linear-gradient(90deg,rgba(201,154,88,.2),rgba(65,211,224,.7),rgba(201,154,88,.2))] md:block" />
+          {flow.map((item, index) => <div key={item.title} className="relative rounded-xl border border-slate-600/45 bg-[linear-gradient(145deg,rgba(18,38,55,.9),rgba(8,24,35,.96))] px-5 pb-5 pt-4 shadow-[0_16px_32px_-28px_rgba(0,0,0,.95)]">
+            <div className="relative z-10 flex items-center justify-between">
+              <span className="flex h-7 min-w-7 items-center justify-center rounded-full border border-[#c99a58]/55 bg-[#171d20] px-2 text-[10px] font-semibold tracking-wider text-[#e4bd7f]">{String(index + 1).padStart(2, "0")}</span>
+              <item.icon className="h-5 w-5 text-cyan-300" />
+            </div>
+            <div className="mt-5 h-px w-8 bg-cyan-300/65" />
+            <h3 className="mt-4 text-base font-medium text-slate-100">{item.title}</h3>
+            <p className="mt-2 text-xs leading-5 text-slate-300">{item.text}</p>
+          </div>)}
+        </div>
+      </section>
+    </div>
+  );
+}
+
+function RedesignedOverviewView({ data, groupNameById: _groupNameById, onViewChange, onOpenCapability, onOpenGroup }: {
+  data: CapabilityCenterData;
+  groupNameById: Map<string, string>;
+  onViewChange: (view: ViewId) => void;
+  onOpenCapability: (capability: CapabilityCenterItem) => void;
+  onOpenGroup: (groupId: string) => void;
+}) {
+  const totalRules = data.capabilities.reduce((total, capability) => total + capability.validationRules.length, 0);
+  const readyCapabilities = data.capabilities.filter((capability) => capability.readiness.status === "ready").slice(0, 4);
+  const metrics = [
+    { label: "业务能力", value: data.summary.capabilities, helper: "覆盖核心业务场景" },
+    { label: "成熟能力", value: data.summary.readyCapabilities, helper: "可直接投入业务" },
+    { label: "知识规则", value: totalRules, helper: "可复用分析规则" },
+    { label: "支撑 Skills", value: data.summary.skills, helper: "连接执行与交付" },
+  ];
+  const flow = [
+    { title: "业务场景", text: "定义问题与目标", icon: Target },
+    { title: "分析知识", text: "组织证据与逻辑", icon: Sparkles },
+    { title: "交付契约", text: "形成稳定的产物", icon: FileCheck2 },
+    { title: "质量规则", text: "持续验证与复核", icon: ShieldCheck },
+  ];
+
+  return (
+    <div className="overflow-hidden rounded-[28px] border border-[#263b49] bg-[#07131d] text-white shadow-[0_30px_80px_-48px_rgba(0,0,0,.95)]">
+      <section className="relative overflow-hidden border-b border-white/10 px-5 py-8 sm:px-8 sm:py-10 lg:px-10 lg:py-12">
+        <div className="pointer-events-none absolute -right-28 -top-40 h-[430px] w-[430px] rounded-full bg-cyan-400/[.09] blur-3xl" />
+        <div className="relative grid items-end gap-10 2xl:grid-cols-[minmax(0,1.15fr)_minmax(520px,.85fr)]">
+          <div className="max-w-2xl">
+            <div className="mb-6 flex items-center gap-3 text-[11px] font-semibold tracking-[.2em] text-[#d7ad70]"><span className="h-px w-12 bg-[#c99a58]" />BUSINESS INTELLIGENCE</div>
+            <h2 className="text-3xl font-semibold leading-[1.18] tracking-tight sm:text-5xl">让业务知识成为<br /><span className="text-cyan-300">可执行的量化能力</span></h2>
+            <p className="mt-6 max-w-xl text-sm leading-7 text-slate-400 sm:text-base">从业务问题出发，连接分析知识、数据资源与交付规则，让每项能力都有清晰边界、可靠证据和可验证结果。</p>
+            <div className="mt-7 flex flex-wrap gap-3"><Button onClick={() => onViewChange("capabilities")} className="rounded-full bg-[#d19a4b] px-5 text-[#15110c] hover:bg-[#e0ad61]">浏览能力目录 <ArrowRight className="h-4 w-4" /></Button><Button variant="outline" onClick={() => onViewChange("knowledge")} className="rounded-full border-white/20 bg-white/[.04] text-white hover:bg-white/10 hover:text-white">查看知识资产</Button></div>
+          </div>
+          <div className="grid grid-cols-2 border-y border-white/10 sm:grid-cols-4 2xl:grid-cols-2">
+            {metrics.map((metric, index) => <button key={metric.label} type="button" onClick={() => index === 0 ? onViewChange("capabilities") : undefined} className="group border-white/10 px-4 py-5 text-left transition-colors hover:bg-white/[.05] sm:px-5 [&:nth-child(odd)]:border-r 2xl:[&:nth-child(-n+2)]:border-b"><span className="text-[11px] text-slate-500">0{index + 1} · {metric.label}</span><strong className="mt-3 block text-3xl font-light tracking-tight text-white sm:text-4xl">{metric.value.toLocaleString()}</strong><span className="mt-2 block text-xs text-slate-400">{metric.helper}</span></button>)}
+          </div>
+        </div>
+      </section>
+
+      <section className="grid border-b border-white/10 lg:grid-cols-[.82fr_1.18fr]">
+        <div className="border-b border-white/10 px-5 py-8 sm:px-8 lg:border-b-0 lg:border-r lg:px-10 lg:py-10"><p className="text-[10px] font-semibold tracking-[.18em] text-[#d7ad70]">BUSINESS DOMAINS</p><h2 className="mt-3 text-2xl font-medium">三类业务领域</h2><p className="mt-3 max-w-sm text-sm leading-6 text-slate-400">按业务目标组织能力，让使用者先找到问题，再找到工具。</p></div>
+        <div className="divide-y divide-white/10">{data.groups.map((group, index) => { const GroupIcon = GROUP_ICONS[group.id] ?? Target; return <button key={group.id} type="button" onClick={() => onOpenGroup(group.id)} className="group grid w-full grid-cols-[44px_1fr_auto] items-center gap-4 px-5 py-5 text-left transition-colors hover:bg-white/[.045] sm:px-8"><span className="text-xs text-slate-600">0{index + 1}</span><span><span className="flex items-center gap-3 text-base font-medium text-slate-100"><GroupIcon className="h-4 w-4 text-cyan-300" />{group.name}</span><span className="mt-1.5 line-clamp-1 block text-xs text-slate-400">{group.description}</span></span><ArrowRight className="h-4 w-4 text-slate-600 transition-transform group-hover:translate-x-1 group-hover:text-[#d7ad70]" /></button>; })}</div>
+      </section>
+
+      <section className="px-5 py-9 sm:px-8 lg:px-10 lg:py-12">
+        <div className="mb-7 flex flex-col justify-between gap-3 sm:flex-row sm:items-end"><div><p className="text-[10px] font-semibold tracking-[.18em] text-[#d7ad70]">READY TO USE</p><h2 className="mt-2 text-2xl font-medium">已经就绪的业务场景</h2></div><button type="button" onClick={() => onViewChange("capabilities")} className="flex items-center gap-2 text-xs text-slate-400 hover:text-white">查看全部能力 <ArrowRight className="h-3.5 w-3.5" /></button></div>
+        <div className="grid gap-px overflow-hidden rounded-2xl border border-white/10 bg-white/10 md:grid-cols-2 xl:grid-cols-[1.35fr_.65fr_.65fr] xl:grid-rows-2">{readyCapabilities.map((capability, index) => { const ScenarioIcon = CAPABILITY_ICONS[capability.id] ?? Activity; return <button key={capability.id} type="button" onClick={() => onOpenCapability(capability)} className={cn("group relative min-h-[150px] overflow-hidden bg-[#0b1b28] p-6 text-left transition-colors hover:bg-[#102537]", index === 0 && "md:col-span-2 xl:row-span-2 xl:min-h-[310px]", index === 3 && "xl:col-span-2")}><span className="flex h-10 w-10 items-center justify-center rounded-full border border-cyan-300/20 bg-cyan-300/10 text-cyan-300"><ScenarioIcon className="h-5 w-5" /></span><h3 className={cn("mt-6 font-medium text-white", index === 0 ? "text-2xl" : "text-base")}>{capability.name}</h3><p className={cn("mt-2 line-clamp-2 text-sm leading-6 text-slate-400", index !== 0 && "text-xs leading-5")}>{capability.description}</p><ArrowRight className="absolute right-5 top-5 h-4 w-4 text-slate-600 transition-all group-hover:translate-x-1 group-hover:text-[#d7ad70]" /></button>; })}</div>
+      </section>
+
+      <section className="border-t border-white/10 bg-white/[.025] px-5 py-8 sm:px-8 lg:px-10"><div className="grid gap-6 md:grid-cols-[220px_1fr] md:items-center"><div><p className="text-[10px] font-semibold tracking-[.18em] text-[#d7ad70]">KNOWLEDGE LOOP</p><h2 className="mt-2 text-xl font-medium">从知识到交付</h2></div><div className="grid gap-5 sm:grid-cols-4">{flow.map((item, index) => <div key={item.title} className="relative border-l border-white/15 pl-4"><span className="text-[10px] text-cyan-300">0{index + 1}</span><h3 className="mt-2 text-sm font-medium text-slate-100">{item.title}</h3><p className="mt-1 text-xs text-slate-500">{item.text}</p></div>)}</div></div></section>
+    </div>
+  );
+}
+
+void LegacyOverviewView;
+void OverviewView;
+void RedesignedOverviewView;
+
+function GrayOverviewView({ data, groupNameById: _groupNameById, onViewChange, onOpenCapability, onOpenGroup }: {
+  data: CapabilityCenterData;
+  groupNameById: Map<string, string>;
+  onViewChange: (view: ViewId) => void;
+  onOpenCapability: (capability: CapabilityCenterItem) => void;
+  onOpenGroup: (groupId: string) => void;
+}) {
+  const totalRules = data.capabilities.reduce((total, capability) => total + capability.validationRules.length, 0);
+  const readyCapabilities = data.capabilities.filter((capability) => capability.readiness.status === "ready").slice(0, 4);
+  const metrics = [
+    { label: "业务能力", value: data.summary.capabilities, helper: "覆盖核心业务能力", icon: BriefcaseBusiness },
+    { label: "可直接使用", value: data.summary.readyCapabilities, helper: "开箱即用的能力组件", icon: CheckCircle2 },
+    { label: "知识规则", value: totalRules, helper: "沉淀的知识与规则", icon: LibraryBig },
+    { label: "支撑 Skills", value: data.summary.skills, helper: "支撑能力的技能项", icon: Zap },
+  ];
+  const flow = [
+    { title: "业务场景", text: "获取线索与需求。", icon: Target },
+    { title: "分析知识", text: "沉淀问题与逻辑。", icon: Sparkles },
+    { title: "交付契约", text: "涵盖数据与治理。", icon: FileCheck2 },
+    { title: "质量规则", text: "遵循标准与合规。", icon: ShieldCheck },
+  ];
+
+  return (
+    <div className="space-y-8 text-[#edf0f2]">
+      <section className="overflow-hidden rounded-[24px] border border-[#35454e] bg-[#172329] shadow-[0_24px_60px_-46px_rgba(0,0,0,.75)]">
+        <div className="grid lg:grid-cols-[minmax(0,1.05fr)_minmax(360px,.95fr)]">
+          <div className="relative border-b border-[#35454e] p-6 sm:p-8 lg:border-b-0 lg:border-r lg:p-10">
+            <span className="absolute left-0 top-10 h-16 w-1 rounded-r-full bg-[#b88942]" />
+            <p className="text-[10px] font-bold tracking-[.2em] text-[#8a642f]">BUSINESS INTELLIGENCE</p>
+            <h2 className="mt-5 max-w-xl text-3xl font-semibold leading-tight tracking-tight text-[#f4f6f7] sm:text-4xl">让业务知识成为<br />可执行的量化能力</h2>
+            <p className="mt-5 max-w-xl text-sm leading-7 text-[#b8c0c6]">从业务问题出发，连接分析知识、数据资源与交付规则，让每项能力都有清晰边界、可靠证据和可验证结果。</p>
+            <div className="mt-7 flex flex-wrap gap-3"><Button onClick={() => onViewChange("capabilities")} className="rounded-lg bg-[#d39a45] px-5 text-[#21180d] hover:bg-[#e0aa59]">浏览能力目录 <ArrowRight className="h-4 w-4" /></Button><Button variant="outline" onClick={() => onViewChange("knowledge")} style={{ backgroundColor: "#454d54", color: "#f1f3f4", borderColor: "#626c73" }} className="rounded-lg hover:opacity-90">查看知识资产</Button></div>
+          </div>
+          <div className="p-5 sm:p-7"><div className="flex items-center justify-between"><div><p className="text-xs font-semibold text-[#f0f2f3]">能力运行概况</p><p className="mt-1 text-[11px] text-[#aeb6bc]">基于当前知识中心数据</p></div><span className="flex items-center gap-2 rounded-full border border-emerald-400/25 bg-emerald-400/10 px-3 py-1 text-[11px] font-medium text-emerald-300"><span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />持续更新</span></div><div className="mt-5 grid grid-cols-2 gap-3">{metrics.map((metric) => <div key={metric.label} className="rounded-xl border border-[#3a4a53] bg-[#202d33] p-4"><div className="flex items-center justify-between"><span className="text-xs text-[#c0c6ca]">{metric.label}</span><metric.icon className="h-4 w-4 text-[#d6a85f]" /></div><strong className="mt-3 block text-3xl font-semibold tracking-tight text-[#f7f8f9]">{metric.value.toLocaleString()}</strong><span className="mt-1 block text-[10px] text-[#aab2b8]">{metric.helper}</span></div>)}</div></div>
+        </div>
+        <div className="grid border-t border-[#35454e] bg-[#131e23] md:grid-cols-[210px_1fr]"><div className="flex items-center px-6 py-5 text-sm font-semibold text-[#f0f2f3]">三类业务领域</div><div className="grid divide-y divide-[#35454e] md:grid-cols-3 md:divide-x md:divide-y-0">{data.groups.map((group) => { const GroupIcon = GROUP_ICONS[group.id] ?? Target; return <button key={group.id} type="button" onClick={() => onOpenGroup(group.id)} className="group flex items-center gap-3 px-5 py-4 text-left transition-colors hover:bg-white/[.06]"><GroupIcon className="h-5 w-5 shrink-0 text-[#d6a85f]" /><span className="min-w-0 flex-1"><span className="block text-sm font-medium text-[#f0f2f3]">{group.name}</span><span className="mt-0.5 line-clamp-1 block text-[10px] text-[#abb3b9]">{group.description}</span></span><ArrowRight className="h-4 w-4 text-[#939da4] transition-transform group-hover:translate-x-1" /></button>; })}</div></div>
+      </section>
+
+      <section>
+        <div className="mb-5 flex flex-col justify-between gap-3 sm:flex-row sm:items-end"><div><h2 className="text-2xl font-semibold text-[#f2f4f5]">已经就绪的业务场景</h2></div><button type="button" onClick={() => onViewChange("capabilities")} className="flex items-center gap-2 text-xs font-medium text-[#bdc4c9] hover:text-white">查看全部能力 <ArrowRight className="h-3.5 w-3.5" /></button></div>
+        <div className="overflow-hidden rounded-[20px] border border-[#35454e] bg-[#172329] shadow-[0_20px_50px_-46px_rgba(0,0,0,.85)]"><div className="hidden grid-cols-[56px_1.3fr_.9fr_120px_42px] border-b border-[#3a4a53] bg-[#202d33] px-5 py-3 text-[10px] font-semibold uppercase tracking-wider text-[#b9c0c5] md:grid"><span>序号</span><span>业务场景</span><span>能力定位</span><span>成熟度</span><span /></div><div className="divide-y divide-[#35454e]">{readyCapabilities.map((capability, index) => { const ScenarioIcon = CAPABILITY_ICONS[capability.id] ?? Activity; return <button key={capability.id} type="button" onClick={() => onOpenCapability(capability)} className="group grid w-full gap-4 bg-transparent px-5 py-5 text-left transition-colors hover:bg-white/[.06] md:grid-cols-[56px_1.3fr_.9fr_120px_42px] md:items-center"><span className="hidden text-xs font-medium text-[#929ca3] md:block">{String(index + 1).padStart(2, "0")}</span><span className="flex min-w-0 items-center gap-4"><span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#3d4d56] bg-[#243138] text-[#d6a85f]"><ScenarioIcon className="h-5 w-5" /></span><span><span className="block text-sm font-semibold text-[#f0f2f3]">{capability.name}</span><span className="mt-1 line-clamp-1 block text-xs text-[#adb5bb]">{capability.description}</span></span></span><span className="line-clamp-2 text-xs leading-5 text-[#b6bdc2]">{capability.groupId ? _groupNameById.get(capability.groupId) ?? "综合分析能力" : "综合分析能力"}</span><span className="inline-flex w-fit items-center gap-1.5 rounded-full border border-emerald-400/25 bg-emerald-400/10 px-2.5 py-1 text-[10px] font-medium text-emerald-300"><CheckCircle2 className="h-3 w-3" />已就绪</span><ArrowRight className="hidden h-4 w-4 text-[#9aa4aa] transition-transform group-hover:translate-x-1 md:block" /></button>; })}</div></div>
+      </section>
+
+      <section className="rounded-[20px] border border-[#35454e] bg-[#172329] p-6 sm:p-8">
+        <h2 className="text-xl font-semibold text-[#f1f3f4]">从知识到交付的闭环流程</h2>
+        <div className="mt-6 grid gap-5 md:grid-cols-4">{flow.map((item, index) => <div key={item.title} className="relative border-l border-[#3a4a53] pl-5"><span className="text-[10px] font-bold tracking-wider text-[#d6a85f]">0{index + 1}</span><div className="mt-3 flex items-center gap-2"><item.icon className="h-4 w-4 text-[#d6a85f]" /><h3 className="text-sm font-semibold text-[#edf0f2]">{item.title}</h3></div><p className="mt-2 text-xs text-[#adb5bb]">{item.text}</p></div>)}</div>
+      </section>
+    </div>
+  );
+}
+
 function CapabilitiesView({ data, groupNameById, keyword, groupFilter, statusFilter, onKeywordChange, onGroupFilterChange, onStatusFilterChange, onOpen }: {
   data: CapabilityCenterData;
   groupNameById: Map<string, string>;
@@ -405,26 +649,26 @@ function CapabilitiesView({ data, groupNameById, keyword, groupFilter, statusFil
   });
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 rounded-2xl border border-[#b88a48]/70 bg-[linear-gradient(145deg,#0d1519,#091116_58%,#12150f)] p-4 text-slate-100 shadow-[inset_0_1px_0_rgba(226,180,95,.09),0_28px_80px_-35px_rgba(0,0,0,.85)] sm:p-6 [&_h2]:text-white [&_p]:text-slate-400 [&_h2]:before:mr-3 [&_h2]:before:inline-block [&_h2]:before:h-5 [&_h2]:before:w-1 [&_h2]:before:bg-[#d4a253]">
       <SectionHeader eyebrow="CAPABILITY CATALOG" title="量化业务能力目录" description="按业务领域和成熟度检索能力，查看适用场景、分析关注点和交付标准。" />
-      <div className="rounded-xl border border-border/60 bg-card/85 p-3 shadow-[0_16px_38px_-32px_hsl(var(--shadow-color)/0.55)]">
+      <div className="rounded-xl border border-[#6e5531]/45 bg-[#0e171c]/95 p-3 shadow-[0_16px_38px_-32px_rgba(0,0,0,.8)]">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
-          <div className="relative min-w-0 flex-1 lg:max-w-[420px]"><Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" /><Input value={keyword} onChange={(event) => onKeywordChange(event.target.value)} placeholder="搜索业务能力、场景或关注点..." aria-label="搜索业务能力、场景或关注点" className="h-10 bg-background pl-9" /></div>
+          <div className="relative min-w-0 flex-1 lg:max-w-[360px]"><Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#d8b276]" /><Input value={keyword} onChange={(event) => onKeywordChange(event.target.value)} placeholder="搜索业务能力、场景或关注点..." aria-label="搜索业务能力、场景或关注点" className="h-10 border-[#6f5736]/55 bg-[#111a1f] pl-9 text-slate-100 placeholder:text-slate-500 focus-visible:ring-[#b88745]" /></div>
           <div className="platform-nav-scroll flex min-w-0 gap-2 overflow-x-auto">
-            <button type="button" onClick={() => onGroupFilterChange("all")} className={cn("h-9 shrink-0 rounded-full border px-3 text-xs font-medium", groupFilter === "all" ? "border-primary bg-primary text-primary-foreground" : "border-border bg-background text-muted-foreground")}>全部领域</button>
-            {data.groups.map((group) => <button key={group.id} type="button" onClick={() => onGroupFilterChange(group.id)} className={cn("h-9 shrink-0 rounded-full border px-3 text-xs font-medium", groupFilter === group.id ? "border-primary bg-primary text-primary-foreground" : "border-border bg-background text-muted-foreground")}>{group.name}</button>)}
+            <button type="button" onClick={() => onGroupFilterChange("all")} className={cn("h-9 shrink-0 rounded-md border px-3 text-xs font-medium", groupFilter === "all" ? "border-[#c99a58]/45 bg-[#c99a58]/10 text-[#edc47f]" : "border-transparent bg-transparent text-slate-300 hover:text-[#edc47f]")}>全部领域</button>
+            {data.groups.map((group) => <button key={group.id} type="button" onClick={() => onGroupFilterChange(group.id)} className={cn("h-9 shrink-0 rounded-md border px-3 text-xs font-medium", groupFilter === group.id ? "border-[#c99a58]/45 bg-[#c99a58]/10 text-[#edc47f]" : "border-transparent bg-transparent text-slate-300 hover:text-[#edc47f]")}>{group.name}</button>)}
           </div>
           <div className="platform-nav-scroll flex min-w-0 gap-2 overflow-x-auto lg:ml-auto">
-            {([{ id: "all", label: "全部状态" }, { id: "ready", label: "可使用" }, { id: "planned", label: "规划中" }, { id: "attention", label: "需关注" }] as Array<{ id: StatusFilter; label: string }>).map((item) => <button key={item.id} type="button" onClick={() => onStatusFilterChange(item.id)} className={cn("h-9 shrink-0 rounded-full border px-3 text-xs font-medium", statusFilter === item.id ? "border-primary/40 bg-primary/10 text-primary" : "border-border bg-background text-muted-foreground")}>{item.label}</button>)}
+            {([{ id: "all", label: "全部状态" }, { id: "ready", label: "可使用" }, { id: "planned", label: "规划中" }, { id: "attention", label: "需关注" }] as Array<{ id: StatusFilter; label: string }>).map((item) => <button key={item.id} type="button" onClick={() => onStatusFilterChange(item.id)} className={cn("h-9 shrink-0 rounded-md border px-3 text-xs font-medium", statusFilter === item.id ? "border-[#c99a58]/45 bg-[#c99a58]/10 text-[#edc47f]" : "border-transparent bg-transparent text-slate-300 hover:text-[#edc47f]")}>{item.label}</button>)}
           </div>
         </div>
       </div>
-      {filtered.length ? <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">{filtered.map((capability) => <CapabilityCard key={capability.id} capability={capability} groupName={groupNameById.get(capability.groupId) ?? capability.groupId} onOpen={() => onOpen(capability)} />)}</div> : <EmptyState title="没有匹配的业务能力" description="调整关键词、业务领域或成熟度筛选后重试。" action={{ label: "清除筛选", onClick: () => { onKeywordChange(""); onGroupFilterChange("all"); onStatusFilterChange("all"); } }} />}
+      {filtered.length ? <div className="grid gap-3 md:grid-cols-2 2xl:grid-cols-4">{filtered.map((capability) => <CapabilityCard key={capability.id} capability={capability} groupName={groupNameById.get(capability.groupId) ?? capability.groupId} onOpen={() => onOpen(capability)} />)}</div> : <EmptyState title="没有匹配的业务能力" description="调整关键词、业务领域或成熟度筛选后重试。" action={{ label: "清除筛选", onClick: () => { onKeywordChange(""); onGroupFilterChange("all"); onStatusFilterChange("all"); } }} />}
     </div>
   );
 }
 
-function KnowledgeView({ data, groupNameById, onOpen }: { data: CapabilityCenterData; groupNameById: Map<string, string>; onOpen: (capability: CapabilityCenterItem) => void }) {
+function LegacyKnowledgeView({ data, groupNameById, onOpen }: { data: CapabilityCenterData; groupNameById: Map<string, string>; onOpen: (capability: CapabilityCenterItem) => void }) {
   return (
     <div className="space-y-5">
       <SectionHeader eyebrow="BUSINESS PLAYBOOKS" title="业务知识与交付规范" description="每项能力都是一份可执行的业务 Playbook：从典型问题、分析重点到质量门槛。" />
@@ -448,6 +692,43 @@ function KnowledgeView({ data, groupNameById, onOpen }: { data: CapabilityCenter
   );
 }
 
+function KnowledgePlaybookCard({ capability, groupName, onOpen }: { capability: CapabilityCenterItem; groupName: string; onOpen: () => void }) {
+  const Icon = CAPABILITY_ICONS[capability.id] ?? BookOpenCheck;
+  const isPlanned = capability.readiness.status === "planned";
+  return (
+    <article className={cn("flex min-h-[278px] flex-col rounded-lg border bg-[linear-gradient(145deg,rgba(16,31,41,.98),rgba(7,20,29,.98))] px-5 py-4 shadow-[0_18px_36px_-30px_rgba(0,0,0,.95)]", isPlanned ? "border-violet-400/45" : "border-[#b88a48]/65")}>
+      <div className="flex items-start gap-3 border-b border-slate-700/45 pb-3">
+        <span className={cn("flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border", isPlanned ? "border-violet-400/50 text-violet-300" : "border-[#c89342]/70 text-[#e2b45f]")}><Icon className="h-5 w-5" /></span>
+        <div className="min-w-0 flex-1"><h3 className="truncate text-lg font-medium text-slate-100">{capability.name}</h3><p className="mt-0.5 truncate text-xs text-slate-400">所属领域｜{groupName}</p></div>
+        <span className={cn("shrink-0 rounded px-2 py-1 text-[11px] font-medium", isPlanned ? "bg-violet-500/15 text-violet-200" : "bg-emerald-500/15 text-emerald-300")}>{isPlanned ? "规划中" : "可直接使用"}</span>
+      </div>
+
+      <div className="grid gap-3 border-b border-slate-700/45 py-3 sm:grid-cols-2">
+        <div className="min-w-0 sm:border-r sm:border-[#a67a3e]/35 sm:pr-3"><p className="text-xs font-medium text-cyan-300">典型问题</p><p className="mt-1 line-clamp-2 text-[13px] leading-5 text-slate-300">• {capability.inputHint}</p></div>
+        <div className="min-w-0"><p className="text-xs font-medium text-cyan-300">业务关注点</p><div className="mt-1.5 flex flex-wrap gap-1.5">{capability.tags.slice(0, 3).map((tag) => <span key={tag} className={cn("rounded px-2 py-1 text-[11px]", isPlanned ? "bg-violet-500/15 text-violet-200" : "bg-[#9a7845]/25 text-[#e2cfaa]")}>{tag}</span>)}</div></div>
+      </div>
+
+      <div className="py-3"><p className="text-xs font-medium text-cyan-300">关键交付规则</p><div className="mt-1.5 space-y-1">{capability.validationRules.slice(0, 3).map((rule) => <p key={rule} className="flex min-w-0 items-start gap-1.5 text-xs leading-5 text-slate-300"><CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-400" /><span className="line-clamp-1">{rule}</span></p>)}</div></div>
+
+      <div className="mt-auto flex items-center justify-between border-t border-slate-700/45 pt-2.5 text-xs"><span className="text-slate-400">规则 {capability.validationRules.length} 条　｜　标准产物 {capability.expectedArtifacts.length} 项</span><button type="button" onClick={onOpen} className="font-medium text-cyan-300 transition-colors hover:text-cyan-200">查看完整 Playbook</button></div>
+    </article>
+  );
+}
+
+function KnowledgeView({ data, groupNameById, onOpen }: { data: CapabilityCenterData; groupNameById: Map<string, string>; onOpen: (capability: CapabilityCenterItem) => void }) {
+  const ready = data.capabilities.filter((capability) => capability.readiness.status !== "planned");
+  const planned = data.capabilities.filter((capability) => capability.readiness.status === "planned");
+  return (
+    <div className="space-y-5 rounded-2xl border border-[#263b49] bg-[linear-gradient(145deg,#07131d,#06111a_55%,#081722)] p-4 shadow-[0_24px_70px_-48px_rgba(0,0,0,.95)] sm:p-5">
+      <section><div className="mb-3 flex items-center gap-3"><span className="h-5 w-1 bg-[#e1ad56]" /><h2 className="text-lg font-medium text-slate-100">可直接使用</h2><span className="text-xs text-slate-500">{ready.length} 项</span></div><div className="grid gap-3 md:grid-cols-2">{ready.map((capability) => <KnowledgePlaybookCard key={capability.id} capability={capability} groupName={groupNameById.get(capability.groupId) ?? capability.groupId} onOpen={() => onOpen(capability)} />)}</div></section>
+
+      {planned.length > 0 && <section><div className="mb-3 flex items-center gap-3"><span className="h-5 w-1 bg-violet-400" /><h2 className="text-lg font-medium text-slate-100">规划中</h2><span className="text-xs text-slate-500">{planned.length} 项</span></div><div className="grid gap-3 md:grid-cols-2">{planned.map((capability) => <KnowledgePlaybookCard key={capability.id} capability={capability} groupName={groupNameById.get(capability.groupId) ?? capability.groupId} onOpen={() => onOpen(capability)} />)}</div></section>}
+    </div>
+  );
+}
+
+void LegacyKnowledgeView;
+
 function ProviderCard({ provider }: { provider: CapabilityCenterDataProvider }) {
   return (
     <article className="rounded-xl border border-border/60 bg-card/90 p-4 shadow-[0_14px_34px_-30px_hsl(var(--shadow-color)/0.5)]">
@@ -458,7 +739,7 @@ function ProviderCard({ provider }: { provider: CapabilityCenterDataProvider }) 
   );
 }
 
-function ResourcesView({ data }: { data: CapabilityCenterData }) {
+function LegacyResourcesView({ data }: { data: CapabilityCenterData }) {
   const providersByCategory = new Map<string, CapabilityCenterDataProvider[]>();
   data.dataProviders.forEach((provider) => providersByCategory.set(provider.category, [...(providersByCategory.get(provider.category) ?? []), provider]));
   const uniqueSkills = new Map<string, CapabilityCenterItem["requiredSkills"][number]>();
@@ -494,6 +775,43 @@ function ResourcesView({ data }: { data: CapabilityCenterData }) {
     </div>
   );
 }
+
+function ResourcesView({ data }: { data: CapabilityCenterData }) {
+  const uniqueSkills = new Map<string, CapabilityCenterItem["requiredSkills"][number]>();
+  data.capabilities.forEach((capability) => capability.requiredSkills.forEach((skill) => uniqueSkills.set(skill.id, skill)));
+  const skills = Array.from(uniqueSkills.values());
+  const isSkillHealthy = (health: string) => !["error", "failed", "unhealthy", "missing"].includes(health.toLowerCase());
+  const healthySkills = skills.filter((skill) => isSkillHealthy(skill.health)).length;
+  const totalResources = skills.length + data.dataProviders.length;
+  const healthyResources = healthySkills + data.summary.availableProviders;
+  const healthRate = totalResources ? Math.round((healthyResources / totalResources) * 100) : 0;
+  const availableProviders = data.dataProviders.filter((provider) => provider.status === "available");
+  const attentionProviders = data.dataProviders.filter((provider) => provider.status !== "available");
+
+  return (
+    <div className="space-y-4 rounded-2xl border border-[#263b49] bg-[linear-gradient(145deg,#07131d,#06111a_55%,#081722)] p-4 shadow-[0_24px_70px_-48px_rgba(0,0,0,.95)] [&_article_h2]:text-base [&_article_p]:text-sm [&_article_span]:text-xs [&_table]:text-sm [&_thead]:text-xs">
+      <section className="grid gap-3 xl:grid-cols-4">
+        <article className="rounded-xl border border-[#c99a45]/75 bg-[#091923] p-4 shadow-[inset_0_0_22px_rgba(217,164,74,.05)]"><div className="flex items-center gap-2"><h2 className="text-sm font-medium text-slate-100">整体资源健康度</h2><CircleAlert className="h-3.5 w-3.5 text-slate-400" /></div><strong className="mt-4 block text-3xl font-semibold text-sky-400">{healthRate}%</strong><div className="mt-3 flex gap-6 text-xs text-slate-400"><span>总资源数　<b className="text-slate-100">{totalResources}</b></span><span>告警资源数　<b className="text-slate-100">{totalResources - healthyResources}</b></span></div><div className="mt-4 h-2 overflow-hidden rounded-full bg-slate-700/60"><div className="h-full rounded-full bg-gradient-to-r from-blue-500 to-cyan-300" style={{ width: `${healthRate}%` }} /></div><div className="mt-1 flex justify-between text-[9px] text-slate-500"><span>0%</span><span>100%</span></div></article>
+
+        <article className="rounded-xl border border-[#c99a45]/75 bg-[#091923] p-4"><div className="flex items-center gap-2"><h2 className="text-sm font-medium text-slate-100">组件运行状态统计</h2><CircleAlert className="h-3.5 w-3.5 text-slate-400" /></div><div className="mt-4 flex items-center justify-between"><div className="space-y-2 text-xs"><p className="text-slate-300"><span className="mr-2 inline-block h-2 w-2 rounded-full bg-sky-400" />正常　 <b>{healthySkills}</b></p><p className="text-slate-300"><span className="mr-2 inline-block h-2 w-2 rounded-full bg-violet-400" />异常　 <b>{skills.length - healthySkills}</b></p><p className="pt-1 text-slate-500">总计　{skills.length}</p></div><div className="relative h-24 w-24 rounded-full" style={{ background: `conic-gradient(#38a7f6 0 ${skills.length ? healthySkills / skills.length * 360 : 0}deg,#8b5cf6 0)` }}><div className="absolute inset-4 rounded-full bg-[#091923]" /></div></div></article>
+
+        <article className="rounded-xl border border-[#c99a45]/75 bg-[#091923] p-4"><div className="flex items-center justify-between"><h2 className="text-sm font-medium text-slate-100">数据源告警统计</h2><CircleAlert className="h-4 w-4 text-[#d7a94d]" /></div><div className="mt-5 grid grid-cols-2 gap-4"><div><p className="text-xs text-slate-400">数据源总数</p><strong className="mt-2 block text-3xl font-medium text-slate-100">{data.dataProviders.length}</strong></div><div><p className="text-xs text-slate-400">异常与待接入</p><strong className="mt-2 block text-3xl font-medium text-slate-100">{attentionProviders.length}</strong></div></div><div className="mt-5 flex h-8 items-end gap-1 border-b border-[#98713c]/40">{[25,35,20,42,30,55,28,48,38,62,44,72].map((height, index) => <span key={index} className="flex-1 bg-sky-400/70" style={{ height: `${height}%` }} />)}</div></article>
+
+        <article className="rounded-xl border border-[#c99a45]/75 bg-[#091923] p-4"><div className="flex items-center gap-2"><h2 className="text-sm font-medium text-slate-100">容灾链路资源总览</h2><CircleAlert className="h-3.5 w-3.5 text-slate-400" /></div><div className="mt-5 grid grid-cols-2 gap-5"><div><p className="text-xs text-slate-400">可用数据资源</p><strong className="mt-2 block text-3xl font-medium text-sky-400">{availableProviders.length}</strong><div className="mt-3 flex gap-1">{availableProviders.slice(0, 8).map((provider) => <span key={provider.id} className="h-2 w-2 rounded-full bg-sky-400" />)}</div></div><div><p className="text-xs text-slate-400">待恢复资源</p><strong className="mt-2 block text-3xl font-medium text-violet-400">{attentionProviders.length}</strong><div className="mt-3 flex gap-1">{attentionProviders.slice(0, 8).map((provider) => <span key={provider.id} className="h-2 w-2 rounded-full bg-violet-400" />)}</div></div></div></article>
+      </section>
+
+      <section className="overflow-hidden rounded-xl border border-[#c99a45]/75 bg-[#081722]"><div className="flex items-center justify-between border-b border-[#a0783f]/45 px-4 py-3"><h2 className="flex items-center gap-2 text-base font-medium text-slate-100"><Boxes className="h-5 w-5 text-cyan-300" />业务执行组件（Skills）</h2><span className="rounded-lg border border-[#a0783f]/55 px-3 py-1.5 text-xs text-slate-300">全部状态</span></div><div className="overflow-x-auto"><table className="w-full min-w-[900px] text-left text-xs"><thead className="bg-[#0d202c] text-slate-400"><tr><th className="px-4 py-2 font-medium">组件名称</th><th className="px-4 py-2 font-medium">组件唯一 ID</th><th className="px-4 py-2 font-medium">运行状态</th><th className="px-4 py-2 font-medium">当前版本</th><th className="px-4 py-2 font-medium">引用能力</th><th className="px-4 py-2 font-medium">操作</th></tr></thead><tbody>{skills.map((skill) => { const usedBy = data.capabilities.filter((capability) => capability.requiredSkills.some((item) => item.id === skill.id)).length; const healthy = isSkillHealthy(skill.health); return <tr key={skill.id} className="border-t border-slate-700/45 text-slate-300"><td className="px-4 py-2"><span className="mr-2 text-violet-300">◇</span>{skill.name}</td><td className="px-4 py-2 font-mono text-[10px] text-slate-400">{skill.id}</td><td className="px-4 py-2"><span className={cn("mr-2 inline-block h-2 w-2 rounded-full", healthy ? "bg-sky-400" : "bg-violet-400")} />{healthy ? "正常" : "异常"}</td><td className="px-4 py-2">v{skill.version}</td><td className="px-4 py-2">{usedBy} 项</td><td className="px-4 py-2 text-cyan-300">查看</td></tr>; })}</tbody></table></div><div className="flex justify-end border-t border-slate-700/45 px-4 py-2 text-[10px] text-slate-400">共 {skills.length} 条</div></section>
+
+      <section className="rounded-xl border border-[#c99a45]/75 bg-[#081722] p-3"><h2 className="mb-3 flex items-center gap-2 text-base font-medium text-slate-100"><Database className="h-5 w-5 text-cyan-300" />数据与计算资源</h2><div className="grid gap-3 lg:grid-cols-2"><ResourceTable title="主数据源列表" providers={availableProviders} /><ResourceTable title="报表／容灾数据源列表" providers={attentionProviders.length ? attentionProviders : data.dataProviders.slice(0, 6)} /></div></section>
+    </div>
+  );
+}
+
+function ResourceTable({ title, providers }: { title: string; providers: CapabilityCenterDataProvider[] }) {
+  return <div className="overflow-hidden rounded-lg border border-[#b8863f]/65"><h3 className="border-b border-[#9d743e]/45 px-4 py-2.5 text-sm font-medium text-slate-200">{title}</h3><div className="overflow-x-auto"><table className="w-full min-w-[520px] text-left text-[10px]"><thead className="bg-[#0d202c] text-slate-500"><tr><th className="px-3 py-2 font-medium">数据源名称</th><th className="px-3 py-2 font-medium">数据类型</th><th className="px-3 py-2 font-medium">授权状态</th><th className="px-3 py-2 font-medium">接口数量</th><th className="px-3 py-2 font-medium">更新方式</th></tr></thead><tbody>{providers.slice(0, 6).map((provider) => <tr key={provider.id} className="border-t border-slate-700/40 text-slate-300"><td className="px-3 py-2">{provider.name}</td><td className="px-3 py-2 text-slate-400">{CATEGORY_LABELS[provider.category] ?? provider.category}</td><td className={cn("px-3 py-2", provider.status === "available" ? "text-sky-400" : "text-violet-300")}>● {providerLabel(provider.status)}</td><td className="px-3 py-2">{provider.endpoints.length}</td><td className="px-3 py-2 text-slate-400">{provider.cacheTtlSeconds ? `${provider.cacheTtlSeconds}s 缓存` : "按需更新"}</td></tr>)}</tbody></table></div><div className="border-t border-slate-700/40 px-3 py-2 text-right text-[9px] text-slate-500">共 {providers.length} 条</div></div>;
+}
+
+void LegacyResourcesView;
 
 export default function BusinessKnowledgeClient({ initialData }: Props) {
   const [data, setData] = useState(initialData);
@@ -555,8 +873,17 @@ export default function BusinessKnowledgeClient({ initialData }: Props) {
     changeView("capabilities");
   };
 
+  const activeItem = VIEW_ITEMS.find((item) => item.id === activeView) ?? VIEW_ITEMS[0];
+  const activeEnglish = {
+    overview: "BUSINESS OVERVIEW",
+    capabilities: "CAPABILITY CATALOG",
+    knowledge: "BUSINESS KNOWLEDGE",
+    resources: "SUPPORTING RESOURCES",
+  }[activeView];
+
   return (
-    <div className="platform-shell min-h-dvh">
+    <div className="dark platform-shell min-h-dvh bg-[#080f13]">
+      <div className="hidden">
       <PageHeader
         title="量化业务知识中心"
         badge={<Badge variant="outline" className="border-primary/20 bg-primary/5 text-primary">{data.summary.capabilities} 项能力</Badge>}
@@ -570,14 +897,40 @@ export default function BusinessKnowledgeClient({ initialData }: Props) {
         actions={<Button aria-label="刷新知识状态" title="刷新知识状态" variant="outline" size="sm" onClick={refresh} disabled={isRefreshing} className="gap-1.5"><RefreshCcw className={cn("h-3.5 w-3.5", isRefreshing && "animate-spin")} /><span className="hidden sm:inline">刷新知识状态</span></Button>}
       />
 
-      <main id={subNavPanelId(activeView)} role="tabpanel" aria-labelledby={subNavTabId(activeView)} tabIndex={0} className="platform-content mx-auto max-w-[1520px] space-y-6 px-3 py-5 sm:px-6 sm:py-7 lg:px-8">
+      </div>
+      <div className="flex min-h-dvh w-full bg-[#080f13] text-slate-100">
+        <aside className="sticky top-0 hidden h-dvh w-[238px] shrink-0 self-start flex-col border-r border-[#a77c42]/65 bg-[linear-gradient(135deg,#624522_0%,#4a341f_55%,#352719_100%)] px-4 py-6 shadow-[16px_0_40px_-28px_rgba(219,162,79,.45)] lg:flex">
+          <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-[115px] h-px bg-[#d2a45f]/70" />
+          <div className="px-3"><div className="flex items-center gap-3"><span className="flex h-11 w-11 items-center justify-center rounded-xl border border-[#efd3a3]/45 bg-[#f0c985]/15 text-xl font-black text-[#ffe5b1]">F</span><div><p className="text-lg font-semibold text-[#fff0cf]">FinScope Pro</p><p className="text-[11px] text-[#dbc39c]">量化业务知识中心</p></div></div></div>
+          <p className="mb-3 mt-16 px-3 text-xs tracking-[.14em] text-[#d8ad6e]">业务总览</p>
+          <nav aria-label="业务知识功能" className="space-y-2">
+            {VIEW_ITEMS.slice(0, 2).map((item) => <button key={item.id} type="button" onClick={() => changeView(item.id as ViewId)} className={cn("flex w-full items-center gap-3 rounded-xl border px-4 py-3.5 text-left text-sm transition-all", activeView === item.id ? "border-[#d5a45d]/70 bg-[#b77b35]/20 text-[#ffe1a5] shadow-[inset_0_0_18px_rgba(239,185,100,.12)]" : "border-transparent text-[#ead7b7] hover:bg-white/[.04]")}><span className="[&>svg]:h-5 [&>svg]:w-5">{item.icon}</span><span className="font-medium">{item.label}</span></button>)}
+          </nav>
+          <p className="mb-3 mt-8 px-3 text-xs tracking-[.14em] text-[#d8ad6e]">知识与资源</p>
+          <nav aria-label="知识与资源功能" className="space-y-2">
+            {VIEW_ITEMS.slice(2).map((item) => <button key={item.id} type="button" onClick={() => changeView(item.id as ViewId)} className={cn("flex w-full items-center gap-3 rounded-xl border px-4 py-3.5 text-left text-sm transition-all", activeView === item.id ? "border-[#d5a45d]/70 bg-[#b77b35]/20 text-[#ffe1a5] shadow-[inset_0_0_18px_rgba(239,185,100,.12)]" : "border-transparent text-[#ead7b7] hover:bg-white/[.04]")}><span className="[&>svg]:h-5 [&>svg]:w-5">{item.icon}</span><span className="font-medium">{item.label}</span></button>)}
+          </nav>
+          <div className="mt-auto space-y-3 pt-6"><div className="rounded-xl border border-[#b78b4f]/35 bg-black/10 px-4 py-3 text-xs text-[#d8c3a1]"><span className="text-[#f1cf91]">{data.summary.capabilities}</span> 项业务能力 · {data.summary.readyCapabilities} 项已就绪</div><Link href="/" className="flex items-center justify-center gap-2 rounded-xl border border-[#d7aa64]/75 bg-[#8d602e]/45 px-4 py-3 text-sm font-medium text-[#fff0cf] transition-colors hover:bg-[#a87332]/60"><ArrowLeft className="h-4 w-4" />返回上级页面</Link></div>
+        </aside>
+        <section className={cn("min-w-0 flex-1", activeView === "overview" ? "bg-[#111b20]" : "bg-[#272d31]")}>
+          <header className="sticky top-0 z-20 border-b border-[#d2a45f]/70 bg-[linear-gradient(135deg,#624522_0%,#4a341f_55%,#352719_100%)] px-4 py-4 shadow-[0_12px_32px_-24px_rgba(218,165,86,.8)] backdrop-blur-xl sm:px-6 lg:h-[116px] lg:px-8">
+            {activeView === "knowledge" ? <div className="relative overflow-hidden rounded-xl border border-[#d3a65f]/75 bg-[linear-gradient(110deg,rgba(133,91,42,.72),rgba(86,61,34,.68))] px-5 py-3 shadow-[inset_0_1px_0_rgba(255,231,183,.12),0_14px_36px_-28px_rgba(0,0,0,.95)]">
+              <div className="pointer-events-none absolute inset-y-0 right-[12%] w-1/2 opacity-35 [background-image:repeating-radial-gradient(ellipse_at_center,transparent_0,transparent_12px,rgba(28,160,224,.3)_13px,transparent_14px)]" />
+              <div className="relative flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between"><div className="min-w-0"><h1 className="text-xl font-medium text-white sm:text-2xl">业务知识与交付规范</h1><p className="mt-1.5 max-w-3xl text-xs leading-5 text-slate-300">标准化业务知识、交付规范与可复用的业务 Playbook，赋能量化业务场景的高效落地与一致交付。</p></div><div className="flex shrink-0 gap-3"><span className="inline-flex h-9 items-center gap-2 rounded-lg border border-[#9d733b]/60 bg-black/10 px-4 text-xs text-cyan-300"><Download className="h-4 w-4" />导出目录</span><span className="inline-flex h-9 items-center gap-2 rounded-lg bg-blue-500 px-4 text-xs font-medium text-white shadow-[0_8px_24px_-12px_rgba(59,130,246,.9)]"><Plus className="h-4 w-4" />新建规范</span></div></div>
+            </div> : activeView === "resources" ? <div className="relative overflow-hidden rounded-xl border border-[#d3a65f]/75 bg-[linear-gradient(110deg,rgba(133,91,42,.72),rgba(86,61,34,.68))] px-5 py-4 shadow-[inset_0_1px_0_rgba(255,231,183,.12),0_14px_36px_-28px_rgba(0,0,0,.95)]"><div className="pointer-events-none absolute inset-y-0 right-[12%] w-1/2 opacity-35 [background-image:repeating-radial-gradient(ellipse_at_center,transparent_0,transparent_12px,rgba(28,160,224,.3)_13px,transparent_14px)]" /><div className="relative flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between"><div><div className="flex items-center gap-4"><h1 className="text-2xl font-medium text-white">支撑资源</h1><span className="text-xs tracking-[.12em] text-[#ead5b0]">INFRASTRUCTURE &amp; SUPPORT RESOURCES</span></div><p className="mt-2 text-xs text-[#f0ddbd]">观测底层基础资源、梳理状态、告警与故障定位信息，保障平台稳定运行。</p></div><div className="flex shrink-0 gap-3"><button type="button" onClick={refresh} disabled={isRefreshing} className="inline-flex h-10 items-center gap-2 rounded-lg border border-[#e1b66e]/60 bg-black/10 px-4 text-xs text-[#fff0d0]"><RefreshCcw className={cn("h-4 w-4", isRefreshing && "animate-spin")} />刷新</button><span className="inline-flex h-10 items-center gap-2 rounded-lg border border-[#e1b66e]/60 bg-black/10 px-4 text-xs text-[#fff0d0]"><Download className="h-4 w-4" />导出巡检</span></div></div></div> : <div className="flex items-center justify-between gap-4 rounded-xl border border-[#d3a65f]/75 bg-[linear-gradient(110deg,rgba(133,91,42,.72),rgba(86,61,34,.68))] px-5 py-4 shadow-[inset_0_1px_0_rgba(255,231,183,.12),0_14px_36px_-28px_rgba(0,0,0,.95)]"><div className="flex min-w-0 items-center gap-4"><span className="text-[#ffe0a5] lg:hidden [&>svg]:h-5 [&>svg]:w-5">{activeItem.icon}</span><h1 className="truncate text-xl font-semibold text-white sm:text-2xl">{activeItem.label}</h1><span className="hidden h-6 w-px bg-[#e0ba7c]/60 sm:block" /><span className="hidden text-xs tracking-wide text-[#ead5b0] sm:block">{activeEnglish}</span></div><div className="flex items-center gap-3"><span className="hidden text-xs text-[#ead5b0] md:inline">数据更新时间：{formatDate(data.generatedAt)}</span><Button aria-label="刷新知识状态" title="刷新知识状态" variant="outline" size="icon" onClick={refresh} disabled={isRefreshing} className="h-9 w-9 border-[#e1b66e]/65 bg-black/10 text-[#ffe0a5] hover:bg-black/20"><RefreshCcw className={cn("h-4 w-4", isRefreshing && "animate-spin")} /></Button></div></div>}
+            <div className="mt-3 flex gap-2 overflow-x-auto lg:hidden">{VIEW_ITEMS.map((item) => <button key={item.id} type="button" onClick={() => changeView(item.id as ViewId)} className={cn("shrink-0 rounded-lg border px-3 py-2 text-xs", activeView === item.id ? "border-[#c89550]/60 bg-[#b77b35]/15 text-[#f4cf91]" : "border-slate-700/60 text-slate-400")}>{item.label}</button>)}</div>
+          </header>
+
+      <main id={subNavPanelId(activeView)} role="tabpanel" aria-labelledby={subNavTabId(activeView)} tabIndex={0} className="platform-content mx-auto max-w-[1480px] space-y-6 px-3 py-5 sm:px-6 sm:py-7 lg:px-8">
         {error && <div role="alert" className="rounded-xl border border-red-500/25 bg-red-500/10 px-4 py-3 text-sm text-red-500">{error}</div>}
-        {activeView === "overview" && <OverviewView data={data} groupNameById={groupNameById} onViewChange={changeView} onOpenCapability={openCapability} onOpenGroup={openGroup} />}
+        {activeView === "overview" && <GrayOverviewView data={data} groupNameById={groupNameById} onViewChange={changeView} onOpenCapability={openCapability} onOpenGroup={openGroup} />}
         {activeView === "capabilities" && <CapabilitiesView data={data} groupNameById={groupNameById} keyword={keyword} groupFilter={groupFilter} statusFilter={statusFilter} onKeywordChange={setKeyword} onGroupFilterChange={setGroupFilter} onStatusFilterChange={setStatusFilter} onOpen={openCapability} />}
         {activeView === "knowledge" && <KnowledgeView data={data} groupNameById={groupNameById} onOpen={openCapability} />}
         {activeView === "resources" && <ResourcesView data={data} />}
         <CapabilityDetailSheet capability={selectedCapability} groupName={selectedCapability ? groupNameById.get(selectedCapability.groupId) ?? selectedCapability.groupId : ""} open={sheetOpen} onOpenChange={setSheetOpen} />
       </main>
+        </section>
+      </div>
     </div>
   );
 }

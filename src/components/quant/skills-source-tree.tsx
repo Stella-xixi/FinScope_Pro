@@ -240,9 +240,9 @@ export function SourceTree({
               {expanded ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
             </button>
             {expanded ? (
-              <FolderOpen className="h-4 w-4 shrink-0 text-amber-600" />
+              <FolderOpen className="h-4 w-4 shrink-0 text-amber-400" />
             ) : (
-              <Folder className="h-4 w-4 shrink-0 text-amber-600" />
+              <Folder className="h-4 w-4 shrink-0 text-amber-400" />
             )}
             <button
               type="button"
@@ -290,7 +290,7 @@ export function SourceTree({
         key={file.path}
         className={`group mb-0.5 flex w-full items-center gap-2 rounded-md border px-2 py-1.5 text-left transition-colors ${
           active
-            ? 'border-primary/25 bg-primary/10'
+            ? 'border-amber-400/35 bg-amber-400/10 shadow-[inset_2px_0_0_rgba(251,191,36,0.55)]'
             : 'border-transparent hover:border-border hover:bg-background'
         } ${!file.editable ? 'cursor-not-allowed opacity-60' : ''}`}
         style={{ paddingLeft: `${29 + depth * 16}px` }}

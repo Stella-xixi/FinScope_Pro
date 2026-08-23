@@ -3,15 +3,20 @@ import Link from 'next/link';
 import {
   Activity,
   CheckCircle2,
+  ChevronDown,
   Circle,
   Eye,
+  Filter,
   FileText,
   Loader2,
   Play,
   RefreshCcw,
+  Scale,
   Search,
   Square,
   SquareStop,
+  TriangleAlert,
+  X,
 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -39,29 +44,32 @@ function MetricCard({
   icon,
   label,
   value,
+  description,
   tone = 'blue',
 }: {
   icon: ReactNode;
   label: string;
   value: ReactNode;
+  description: string;
   tone?: 'blue' | 'emerald' | 'amber' | 'slate';
 }) {
   const toneClass = {
-    blue: 'bg-blue-500/10 text-blue-500',
-    emerald: 'bg-emerald-500/10 text-emerald-500',
-    amber: 'bg-amber-500/10 text-amber-500',
-    slate: 'bg-slate-500/10 text-slate-500',
+    blue: 'border-blue-200/70 bg-blue-50/80 text-blue-600',
+    emerald: 'border-cyan-200/70 bg-cyan-50/80 text-cyan-700',
+    amber: 'border-amber-200/80 bg-amber-50/80 text-amber-700',
+    slate: 'border-slate-200/80 bg-slate-50/80 text-slate-600',
   }[tone];
 
   return (
-    <div className="rounded-xl border border-border/50 bg-card/85 px-3.5 py-3.5 shadow-[0_14px_34px_-30px_hsl(var(--shadow-color)/0.55)] sm:px-5 sm:py-4">
-      <div className="flex items-center gap-3">
-        <div className={cn('flex h-9 w-9 shrink-0 items-center justify-center rounded-lg', toneClass)}>
+    <div className={cn('rounded-lg border px-4 py-4 sm:px-5', toneClass)}>
+      <div className="flex items-center gap-4">
+        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-white/75 shadow-sm">
           {icon}
         </div>
         <div className="min-w-0">
-          <div className="text-xl font-bold tabular-nums text-foreground">{value}</div>
-          <div className="text-xs text-muted-foreground">{label}</div>
+          <div className="text-xs font-semibold text-slate-700">{label}</div>
+          <div className="mt-0.5 text-2xl font-bold leading-none tabular-nums text-slate-900">{value}</div>
+          <div className="mt-1.5 truncate text-[11px] text-slate-500">{description}</div>
         </div>
       </div>
     </div>
@@ -185,6 +193,7 @@ export function EvalQueueView({
   const [pageSize, setPageSize] = useState(10);
   const [autoRefresh, setAutoRefresh] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [selectedRunIds, setSelectedRunIds] = useState<string[]>([]);
 
   const runById = useMemo(() => new Map(runs.map((run) => [run.id, run])), [runs]);
   const activeCount = queue.filter((item) => item.status === 'queued' || item.status === 'running').length;
@@ -241,6 +250,25 @@ export function EvalQueueView({
     if (page > pageCount) setPage(pageCount);
   }, [page, pageCount]);
 
+  useEffect(() => {
+    const availableIds = new Set(queue.map((item) => item.id));
+    setSelectedRunIds((current) => current.filter((id) => availableIds.has(id)));
+  }, [queue]);
+
+  const toggleRunSelection = (runId: string) => {
+    setSelectedRunIds((current) => {
+      if (current.includes(runId)) return current.filter((id) => id !== runId);
+      if (current.length >= 2) return current;
+      return [...current, runId];
+    });
+  };
+
+  const togglePageSelection = () => {
+    const visibleIds = pagedQueue.map((item) => item.id);
+    const allSelected = visibleIds.length > 0 && visibleIds.every((id) => selectedRunIds.includes(id));
+    setSelectedRunIds(allSelected ? [] : visibleIds.slice(0, 2));
+  };
+
   const statusOptions: Array<{ id: QueueStatusFilter; label: string }> = [
     { id: 'all', label: '全部' },
     { id: 'active', label: '运行中' },
@@ -249,43 +277,36 @@ export function EvalQueueView({
   ];
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-col gap-3 rounded-xl border border-border/50 bg-card/80 p-4 shadow-[0_14px_34px_-30px_hsl(var(--shadow-color)/0.55)] sm:flex-row sm:items-center sm:justify-between">
-        <div className="min-w-0">
-          <div className="flex items-center gap-2">
-            <h2 className="text-sm font-semibold text-foreground">执行中心</h2>
-            <Badge variant="secondary" className="h-5 rounded px-1.5 text-[10px]">{queue.length} 条记录</Badge>
+    <div className="space-y-4">
+      <section className="rounded-xl border border-slate-200/80 bg-white p-4 shadow-[0_10px_30px_-24px_rgba(15,23,42,.35)] sm:p-5">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+          <div className="min-w-0">
+            <div className="flex items-center gap-2.5">
+              <h2 className="text-base font-bold text-slate-900">执行中心</h2>
+              <span className="text-xs text-slate-600">{queue.length} 条记录</span>
+            </div>
+            <p className="mt-1 text-xs text-slate-500">实时跟踪评测任务，并从完成记录进入逐用例报告。</p>
           </div>
-          <p className="mt-1 text-xs text-muted-foreground">实时跟踪评测任务，并从完成记录进入逐用例报告。</p>
+          <div className="flex flex-wrap items-center gap-3 text-xs text-slate-600">
+            <label className="inline-flex cursor-pointer items-center gap-2">
+              <input type="checkbox" checked={autoRefresh} onChange={(event) => setAutoRefresh(event.target.checked)} className="h-4 w-4 rounded border-amber-300 accent-amber-500" />
+              自动刷新（5 秒）
+            </label>
+            <Button variant="outline" size="sm" onClick={() => void runRefresh()} disabled={isRefreshing} className="h-9 gap-1.5 rounded-lg border-slate-200 bg-white text-xs text-slate-700">
+              <RefreshCcw className={cn('h-3.5 w-3.5', isRefreshing && 'animate-spin')} />刷新
+            </Button>
+          </div>
         </div>
-        <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
-          <label className="inline-flex items-center gap-1.5">
-            <input
-              type="checkbox"
-              checked={autoRefresh}
-              onChange={(event) => setAutoRefresh(event.target.checked)}
-              className="h-3.5 w-3.5 rounded border-border bg-background"
-            />
-            自动刷新
-          </label>
-          <Button variant="outline" size="sm" onClick={() => void runRefresh()} disabled={isRefreshing} className="h-9 gap-1.5 rounded-lg text-xs">
-            <RefreshCcw className={cn('h-3.5 w-3.5', isRefreshing && 'animate-spin')} />
-            刷新
-          </Button>
+        <div className="mt-5 grid grid-cols-2 gap-3 xl:grid-cols-4">
+          <MetricCard icon={<FileText className="h-5 w-5" />} label="总计" value={queue.length} description="全部执行记录" tone="amber" />
+          <MetricCard icon={<Activity className="h-5 w-5" />} label="执行中" value={activeCount} description="任务正在运行中" />
+          <MetricCard icon={<CheckCircle2 className="h-5 w-5" />} label="已完成" value={completedCount} description="任务已成功完成" tone="emerald" />
+          <MetricCard icon={<Square className="h-5 w-5" />} label="已终止" value={cancelledCount} description="任务已被终止" tone="slate" />
         </div>
-      </div>
-
-      <section className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-        <MetricCard icon={<FileText className="h-4 w-4" />} label="总计" value={queue.length} />
-        <MetricCard icon={<Activity className="h-4 w-4" />} label="执行中" value={activeCount} />
-        <MetricCard icon={<CheckCircle2 className="h-4 w-4" />} label="已完成" value={completedCount} tone="emerald" />
-        <MetricCard icon={<Square className="h-4 w-4" />} label="已终止" value={cancelledCount} tone="slate" />
       </section>
 
-      <section className="overflow-hidden rounded-xl border border-border/50 bg-card/90 shadow-[0_18px_42px_-34px_hsl(var(--shadow-color)/0.55)]">
-        <div className="border-b border-slate-200/70 p-4 dark:border-border/40">
-          <div className="rounded-2xl border border-slate-200/80 bg-background/80 p-3 shadow-sm dark:border-border/40 dark:bg-card/70">
-            <div className="flex flex-col items-stretch gap-3 lg:flex-row lg:items-center">
+      <div className="flex flex-col items-stretch gap-3 lg:flex-row lg:items-center lg:justify-between">
+        <div className="flex flex-col items-stretch gap-3 lg:flex-row lg:items-center">
               <div className="relative min-w-0 lg:w-[340px]">
                 <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                 <Input
@@ -293,7 +314,7 @@ export function EvalQueueView({
                   onChange={(event) => setKeyword(event.target.value)}
                   placeholder="搜索执行记录ID或评测集名称..."
                   aria-label="搜索评测执行记录"
-                  className="h-11 rounded-xl border-slate-200/80 bg-card/70 pl-9 text-sm shadow-none dark:border-border/50 dark:bg-background"
+                  className="h-10 rounded-lg border-slate-200 bg-white pl-9 text-sm shadow-none"
                 />
               </div>
               <div className="flex min-w-0 flex-wrap items-center gap-2">
@@ -301,10 +322,10 @@ export function EvalQueueView({
                   type="button"
                   onClick={() => setTodayOnly((value) => !value)}
                   className={cn(
-                    'inline-flex h-9 shrink-0 items-center rounded-full border px-3 text-xs font-medium transition-colors',
+                    'inline-flex h-10 shrink-0 items-center rounded-lg border px-4 text-xs font-medium transition-colors',
                     todayOnly
-                      ? 'border-primary/40 bg-primary/10 text-primary'
-                      : 'border-slate-200/80 bg-background text-muted-foreground hover:border-primary/25 hover:bg-primary/5 hover:text-primary dark:border-border/50',
+                      ? 'border-amber-300 bg-amber-50 text-amber-700'
+                      : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:text-slate-900',
                   )}
                 >
                   今天
@@ -315,24 +336,51 @@ export function EvalQueueView({
                     type="button"
                     onClick={() => setStatusFilter(option.id)}
                     className={cn(
-                      'inline-flex h-9 shrink-0 items-center rounded-full border px-3 text-xs font-medium transition-colors',
+                      'inline-flex h-10 shrink-0 items-center rounded-lg border px-4 text-xs font-medium transition-colors',
                       statusFilter === option.id
-                        ? 'border-primary/40 bg-primary text-primary-foreground shadow-sm'
-                        : 'border-slate-200/80 bg-background text-muted-foreground hover:border-primary/25 hover:bg-primary/5 hover:text-primary dark:border-border/50',
+                        ? 'border-slate-700 bg-slate-700 text-white shadow-sm'
+                        : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:text-slate-900',
                     )}
                   >
                     {option.label}
                   </button>
                 ))}
-              </div>
-            </div>
           </div>
+        </div>
+        <Button variant="outline" className="h-10 justify-between gap-3 rounded-lg border-slate-200 bg-white px-4 text-xs text-slate-700">
+          <span className="inline-flex items-center gap-2"><Filter className="h-4 w-4" />更多筛选</span><ChevronDown className="h-3.5 w-3.5" />
+        </Button>
+      </div>
+
+      <section className="overflow-hidden rounded-xl border border-slate-200/80 bg-white shadow-[0_18px_42px_-34px_rgba(15,23,42,.45)]">
+        <div className="flex min-h-11 items-center justify-between gap-3 border-b border-slate-200 px-4 py-2">
+          <div className="flex items-center gap-4">
+            <p className="text-xs text-amber-700">
+              已选择 <span className="font-bold tabular-nums">{selectedRunIds.length}</span> 项
+              <span className="ml-2 text-slate-400">（最多可选择 2 项）</span>
+            </p>
+            <Button type="button" size="sm" disabled={selectedRunIds.length !== 2} className="h-8 gap-1.5 rounded-md bg-slate-700 px-4 text-xs text-white shadow-sm hover:bg-slate-800 disabled:bg-slate-200 disabled:text-slate-400">
+              <Scale className="h-3.5 w-3.5" />对比评测
+            </Button>
+          </div>
+          <button type="button" onClick={() => setSelectedRunIds([])} disabled={!selectedRunIds.length} className="inline-flex items-center gap-2 text-xs text-slate-500 transition-colors hover:text-slate-900 disabled:cursor-default disabled:opacity-40">
+            清空选择<X className="h-4 w-4" />
+          </button>
         </div>
 
         <div className="hidden overflow-x-auto md:block">
-          <table className="w-full min-w-[1280px] text-sm">
+          <table className="w-full min-w-[1320px] text-sm">
             <thead>
-              <tr className="border-b border-border/40 bg-muted/20 text-left text-xs font-medium text-muted-foreground">
+              <tr className="border-b border-slate-200 bg-slate-50/80 text-left text-xs font-semibold text-slate-600">
+                <th className="w-12 px-4 py-3">
+                  <input
+                    type="checkbox"
+                    checked={pagedQueue.length > 0 && pagedQueue.slice(0, 2).every((item) => selectedRunIds.includes(item.id))}
+                    onChange={togglePageSelection}
+                    aria-label="选择当前页运行记录"
+                    className="h-4 w-4 rounded border-slate-300 accent-blue-600"
+                  />
+                </th>
                 <th className="px-4 py-3">执行 ID</th>
                 <th className="px-4 py-3">执行类型</th>
                 <th className="px-4 py-3">执行状态</th>
@@ -357,16 +405,36 @@ export function EvalQueueView({
                 const canCancel = item.status === 'running' || item.status === 'queued';
 
                 return (
-                  <tr key={item.id} className="border-b border-border/30 transition-colors last:border-b-0 hover:bg-muted/25">
+                  <tr key={item.id} className={cn('border-b border-slate-100 transition-colors last:border-b-0 hover:bg-blue-50/40', selectedRunIds.includes(item.id) && 'bg-blue-50/55')}>
                     <td className="px-4 py-3">
-                      <span className="font-mono text-xs font-semibold text-primary">#{item.id.replace(/^eval-run-/, '').slice(0, 8)}</span>
+                      <input
+                        type="checkbox"
+                        checked={selectedRunIds.includes(item.id)}
+                        onChange={() => toggleRunSelection(item.id)}
+                        disabled={!selectedRunIds.includes(item.id) && selectedRunIds.length >= 2}
+                        aria-label={`选择运行记录 ${item.id}`}
+                        className="h-4 w-4 rounded border-slate-300 accent-blue-600 disabled:cursor-not-allowed"
+                      />
+                    </td>
+                    <td className="px-4 py-3">
+                      <span className="whitespace-nowrap font-mono text-xs font-semibold text-blue-700">{item.id.replace(/^eval-run-/, 'RUN-')}</span>
                     </td>
                     <td className="px-4 py-3">
                       <Badge variant="outline" className="border-blue-500/20 bg-blue-500/5 text-primary">
                         {itemType(item)}
                       </Badge>
                     </td>
-                    <td className="px-4 py-3">{statusBadge(item.status)}</td>
+                    <td className="px-4 py-3">
+                      {statusBadge(item.status)}
+                      {item.error && (
+                        <details className="mt-1.5 max-w-[260px] text-xs">
+                          <summary className="cursor-pointer list-none text-red-500 hover:underline">查看错误原因</summary>
+                          <p className="mt-1 whitespace-pre-wrap break-words rounded-md border border-red-500/20 bg-red-500/5 p-2 leading-5 text-red-600 dark:text-red-400">
+                            {item.error}
+                          </p>
+                        </details>
+                      )}
+                    </td>
                     <td className="px-4 py-3">
                       <div className="mx-auto w-[120px] space-y-1.5">
                         <div className="text-center font-mono text-xs text-foreground">
@@ -420,7 +488,7 @@ export function EvalQueueView({
               })}
               {!pagedQueue.length && (
                 <tr>
-                  <td colSpan={10} className="px-4 py-12 text-center text-sm text-muted-foreground">
+                  <td colSpan={11} className="px-4 py-12 text-center text-sm text-muted-foreground">
                     暂无匹配的运行历史。
                   </td>
                 </tr>
@@ -451,6 +519,12 @@ export function EvalQueueView({
                   <div className="mb-1.5 flex items-center justify-between text-[11px]"><span className="text-muted-foreground">执行进度</span><span className="font-mono text-foreground">{completed} / {target}</span></div>
                   <div className="h-1.5 overflow-hidden rounded-full bg-muted"><div className={cn('h-full rounded-full', progressTone(item, run))} style={{ width: `${progressPercent}%` }} /></div>
                 </div>
+                {item.error && (
+                  <div className="mt-3 flex gap-2 rounded-lg border border-red-500/20 bg-red-500/5 p-2.5 text-xs leading-5 text-red-600 dark:text-red-400">
+                    <TriangleAlert className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                    <span className="break-all">{item.error}</span>
+                  </div>
+                )}
                 <div className="mt-4 grid grid-cols-3 gap-2 rounded-lg bg-muted/35 p-2.5 text-center">
                   <div><p className={cn('text-xs font-bold tabular-nums', passRateClass(run?.passRate ?? null))}>{run ? `${run.passRate.toFixed(1)}%` : '—'}</p><p className="mt-0.5 text-[10px] text-muted-foreground">通过率</p></div>
                   <div><p className="text-xs font-bold text-foreground">{formatDuration(run?.durationMs && run.durationMs > 0 ? run.durationMs : elapsedMs(item))}</p><p className="mt-0.5 text-[10px] text-muted-foreground">耗时</p></div>

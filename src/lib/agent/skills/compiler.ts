@@ -286,7 +286,8 @@ async function hashSkillSource(directory: string): Promise<{ hash: string; fileC
   for (const filePath of files) {
     hash.update(path.relative(directory, filePath).replaceAll(path.sep, '/'));
     hash.update('\0');
-    hash.update(await fs.readFile(filePath));
+    const content = await fs.readFile(filePath);
+    hash.update(content.toString('utf8').replace(/\r\n/g, '\n'));
     hash.update('\0');
   }
   return { hash: hash.digest('hex'), fileCount: files.length };
@@ -698,7 +699,7 @@ async function assertSafePackageEntries(
       if (!content) continue;
       hash.update(relativePath);
       hash.update('\0');
-      hash.update(content);
+      hash.update(content.toString('utf8').replace(/\r\n/g, '\n'));
       hash.update('\0');
     }
     const sourceSha256 = hash.digest('hex');

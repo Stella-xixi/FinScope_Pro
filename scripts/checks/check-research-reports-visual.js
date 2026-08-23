@@ -9,7 +9,7 @@ const baseUrl = (process.env.QUANTPILOT_WEB_URL || 'http://localhost:3000').repl
 const outputDir = path.join(rootDir, 'tmp', 'visual-checks', 'research-reports');
 const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
 const views = [
-  { id: 'overview', query: '', label: '研究总览', expected: ['研究链路已经就绪', '从证据出发'] },
+  { id: 'overview', query: '', label: '研究总览', expected: ['证据链路已接通', '把最新研究证据'] },
   { id: 'reports', query: '?view=reports', label: '报告库', expected: '研究报告库' },
   { id: 'insights', query: '?view=insights', label: '主题洞察', expected: '主题洞察与证据地图' },
   { id: 'automation', query: '?view=automation', label: '源与自动化', expected: '研究源与自动化链路' },

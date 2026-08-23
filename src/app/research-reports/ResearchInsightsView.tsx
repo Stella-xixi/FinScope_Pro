@@ -59,29 +59,47 @@ export function ResearchInsightsView({ data }: {
         <ResearchMetricCard icon={<Layers3 className="h-4 w-4" />} label="股票池覆盖" value={latestCoverage ? `${Math.round(latestCoverage.coverageRatio * 100)}%` : "待采样"} helper={latestCoverage ? `${latestCoverage.readyCount}/${latestCoverage.memberCount} 个成员就绪` : "首次日报会写入覆盖快照"} tone={latestCoverage ? "blue" : "slate"} />
       </section>
 
-      <section className="grid items-stretch gap-5 xl:grid-cols-[minmax(0,1.2fr)_minmax(360px,0.8fr)]">
-        <div className="flex flex-col gap-4">
+      <section className="grid items-start gap-5 xl:grid-cols-[minmax(0,1.35fr)_minmax(320px,0.65fr)]">
+        <div className="flex min-w-0 flex-col gap-4">
           <ResearchSectionHeader eyebrow="CANDIDATE RADAR" title="候选标的雷达" description="按近期报告中的候选评分排序，并保留出现次数、涨跌与研究信号。" />
-          {candidateRanking.length ? <div className="grid gap-3 md:grid-cols-2">{candidateRanking.map((candidate, index) => (
-            <article key={`${candidate.symbol}-${candidate.name}`} className="rounded-xl border border-border/65 bg-card p-4 transition-colors hover:border-border">
+          {candidateRanking.length ? <div className="grid auto-rows-fr gap-3 md:grid-cols-2">{candidateRanking.map((candidate, index) => (
+            <article data-insight-card key={`${candidate.symbol}-${candidate.name}`} className="min-w-0 rounded-xl border border-border/65 bg-card p-4 transition-colors hover:border-border">
               <div className="flex items-start justify-between gap-3"><div className="flex items-start gap-3"><span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-sm font-black text-primary">{index + 1}</span><div><h3 className="font-bold text-foreground">{candidate.name}</h3><p className="mt-0.5 font-mono text-[11px] text-muted-foreground">{candidate.symbol} · 出现 {candidate.appearances} 次</p></div></div><div className="text-right"><p className={cn("text-sm font-black", candidate.changePercent != null && candidate.changePercent >= 0 ? "text-red-500" : "text-emerald-500")}>{candidate.changePercent == null ? "-" : `${candidate.changePercent >= 0 ? "+" : ""}${candidate.changePercent.toFixed(2)}%`}</p><p className={cn("mt-1 text-xs font-bold", scoreTone(candidate.score))}>{candidate.score ?? candidate.reportScore} 分</p></div></div>
               <div className="mt-4 flex flex-wrap gap-1.5">{candidate.signals.length ? candidate.signals.slice(0, 5).map((signal) => <Badge key={signal} variant="outline" className="text-[10px]">{signal}</Badge>) : <span className="text-xs text-muted-foreground">暂无结构化信号</span>}</div>
             </article>
-          ))}</div> : <EmptyState icon={<Radar className="h-5 w-5" />} title="主题洞察将在首份日报生成后形成" description="候选标的、评分、涨跌与信号会从结构化报告中自动聚合。" className="flex-1 rounded-xl border border-border/60 bg-card py-10 sm:py-12" />}
+          ))}</div> : <EmptyState icon={<Radar className="h-5 w-5" />} title="主题洞察将在首份日报生成后形成" description="候选标的、评分、涨跌与信号会从结构化报告中自动聚合。" className="min-h-[320px] rounded-xl border border-border/60 bg-card py-10 sm:py-12" />}
         </div>
 
-        <div className="flex flex-col gap-4">
+        <div className="flex min-w-0 flex-col gap-4">
           <ResearchSectionHeader eyebrow="RESEARCH SCOPE" title="当前研究范围" description="日报覆盖的股票池、核心标的与市场范围。" />
-          <div className="flex-1 space-y-3">{data.watchlists.map((watchlist) => <article key={watchlist.id} className="h-full rounded-xl border border-border/60 bg-card p-5"><div className="flex items-start justify-between gap-3"><div><h3 className="font-bold text-foreground">{watchlist.name}</h3><p className="mt-1 break-all text-xs text-muted-foreground">{watchlist.universeId ?? "未绑定股票池"}</p></div><ResearchStatusBadge status={watchlist.status} /></div><p className="mt-3 text-sm leading-6 text-muted-foreground">{watchlist.description}</p><div className="mt-4 flex flex-wrap gap-1.5">{watchlist.symbols.map((symbol) => <Badge key={symbol} variant="outline" className="font-mono text-[10px]">{symbol}</Badge>)}{watchlist.markets.map((market) => <Badge key={market} className="bg-primary/10 text-[10px] text-primary hover:bg-primary/10">{market}</Badge>)}</div></article>)}</div>
+          <article data-insight-card className="relative min-w-0 overflow-hidden rounded-xl border border-border/60 bg-card">
+            <span className="absolute inset-y-0 left-0 w-1 bg-gradient-to-b from-[#d4a456] via-[#4ea6d8] to-transparent" />
+            {data.watchlists.map((watchlist, index) => (
+              <div key={watchlist.id} className={cn("min-w-0 p-4 pl-5", index > 0 && "border-t border-border/45")}>
+                <div className="flex min-w-0 items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="text-[10px] font-bold tracking-[0.14em] text-[#d3a45d]">SCOPE {String(index + 1).padStart(2, "0")}</p>
+                    <h3 className="mt-1 break-words text-sm font-bold leading-5 text-foreground">{watchlist.name}</h3>
+                  </div>
+                  <ResearchStatusBadge status={watchlist.status} />
+                </div>
+                <p className="mt-2 line-clamp-2 text-xs leading-5 text-muted-foreground">{watchlist.description}</p>
+                <div className="mt-3 flex items-end justify-between gap-3">
+                  <div className="flex min-w-0 flex-wrap gap-1.5">{watchlist.symbols.map((symbol) => <Badge key={symbol} variant="outline" className="font-mono text-[9px]">{symbol}</Badge>)}{watchlist.markets.map((market) => <Badge key={market} className="bg-primary/10 text-[9px] text-primary hover:bg-primary/10">{market}</Badge>)}</div>
+                  <span className="shrink-0 text-[10px] text-muted-foreground">{watchlist.symbols.length} 标的 · {watchlist.markets.length} 市场</span>
+                </div>
+              </div>
+            ))}
+          </article>
         </div>
       </section>
 
-      <section className={cn("grid items-stretch gap-5", risks.length ? "xl:grid-cols-2" : "xl:grid-cols-[minmax(0,1.35fr)_minmax(340px,0.65fr)]")}>
-        <div className="flex flex-col gap-4">
+      <section className={cn("grid items-start gap-5", risks.length ? "xl:grid-cols-2" : "xl:grid-cols-[minmax(0,1.35fr)_minmax(320px,0.65fr)]")}>
+        <div className="flex min-w-0 flex-col gap-4">
           <ResearchSectionHeader eyebrow="EVIDENCE MAP" title="证据源准备度" description="报告生成前展示 provider 就绪边界，生成后由实际采样状态覆盖。" />
-          <div className="grid gap-3 sm:grid-cols-2">{data.providerMatrix.map((provider) => <article key={provider.id} className="rounded-xl border border-border/60 bg-card p-4"><div className="flex items-start justify-between gap-3"><span className="flex h-9 w-9 items-center justify-center rounded-lg bg-blue-500/10 text-blue-500"><Database className="h-4 w-4" /></span><ResearchStatusBadge status={provider.status} /></div><h3 className="mt-3 text-sm font-bold text-foreground">{provider.name}</h3><p className="mt-1 text-xs leading-5 text-muted-foreground">{provider.role}</p><p className="mt-3 border-t border-border/40 pt-3 text-[11px] leading-5 text-muted-foreground">{provider.detail}</p></article>)}</div>
+          <div className="grid auto-rows-fr gap-3 sm:grid-cols-2">{data.providerMatrix.map((provider) => <article data-insight-card key={provider.id} className="min-w-0 rounded-xl border border-border/60 bg-card p-4"><div className="flex items-start justify-between gap-3"><span className="flex h-9 w-9 items-center justify-center rounded-lg bg-blue-500/10 text-blue-500"><Database className="h-4 w-4" /></span><ResearchStatusBadge status={provider.status} /></div><h3 className="mt-3 text-sm font-bold text-foreground">{provider.name}</h3><p className="mt-1 text-xs leading-5 text-muted-foreground">{provider.role}</p><p className="mt-3 border-t border-border/40 pt-3 text-[11px] leading-5 text-muted-foreground">{provider.detail}</p></article>)}</div>
         </div>
-        <div className="flex flex-col gap-4">
+        <div className="flex min-w-0 flex-col gap-4">
           <ResearchSectionHeader eyebrow="REVIEW QUEUE" title="研究复核清单" description="去重汇总近期报告中的数据、交易和风控复核事项。" />
           {risks.length ? <div className="space-y-2">{risks.map((risk, index) => <div key={risk} className="flex items-start gap-3 rounded-xl border border-amber-500/20 bg-amber-500/10 p-4"><span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-amber-500/15 text-xs font-black text-amber-500">{index + 1}</span><p className="text-sm leading-6 text-foreground">{risk}</p></div>)}</div> : <div className="flex-1 rounded-xl border border-border/60 bg-card p-5"><div className="flex items-start gap-3"><CircleAlert className="mt-0.5 h-5 w-5 text-amber-500" /><div><h3 className="font-bold text-foreground">等待研究样本</h3><p className="mt-1 text-sm leading-6 text-muted-foreground">首份报告会生成数据覆盖、候选核验和风控复核清单。</p></div></div><div className="mt-5 space-y-2">{["数据覆盖等待报告快照", "候选标的等待结构化核验", "风险事项等待证据复核"].map((item) => <div key={item} className="flex items-center gap-2 rounded-lg bg-muted/45 px-3 py-2.5 text-xs text-muted-foreground"><CircleAlert className="h-3.5 w-3.5 shrink-0 text-amber-500" />{item}</div>)}</div></div>}
         </div>

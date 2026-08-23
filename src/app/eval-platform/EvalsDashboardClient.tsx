@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
+import Image from "next/image";
 import Link from "next/link";
 import {
   Activity,
@@ -13,12 +14,10 @@ import {
   Gauge,
   Play,
   RefreshCcw,
-  Sparkles,
   XCircle,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { ThemeToggle } from "@/components/ui/theme-toggle";
 import { EvalCasesView } from "@/components/quant/eval-cases-view";
 import {
   EvalEvaluatorView,
@@ -37,7 +36,6 @@ import {
 } from "@/components/quant/eval-console-primitives";
 import type { QuantEvalDashboardData, QuantEvalFlowSimulation, QuantEvalResult } from "@/lib/eval";
 import { cn } from "@/lib/utils";
-import { PlatformSwitcher } from "@/components/layout/PlatformSwitcher";
 
 type Props = { data: QuantEvalDashboardData };
 const API_BASE = process.env.NEXT_PUBLIC_API_BASE ?? "";
@@ -79,12 +77,6 @@ const VIEW_META: Record<EvalView, { eyebrow: string; title: string; description:
 
 function isEvalView(value: string | null): value is EvalView {
   return VIEW_TABS.some((tab) => tab.id === value);
-}
-
-function formatGeneratedAt(value: string) {
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "刚刚同步";
-  return `同步于 ${date.toLocaleTimeString("zh-CN", { hour: "2-digit", minute: "2-digit", hour12: false })}`;
 }
 
 export default function EvalsDashboardClient({ data }: Props) {
@@ -301,56 +293,55 @@ export default function EvalsDashboardClient({ data }: Props) {
     return selectedEvalSetCases.filter((c) => [c.id, c.name, c.question, c.capabilityLabel, c.typeLabel, ...c.expectedSymbols, ...c.tags].join(" ").toLowerCase().includes(kw));
   }, [caseKeyword, selectedEvalSetCases]);
   const currentView = VIEW_META[activeView];
-  const baselineReady = dashboard.runs.length > 0;
 
   return (
     <div className="platform-shell flex h-dvh bg-background">
       {/* Sidebar */}
-      <aside className="relative hidden w-[264px] shrink-0 flex-col overflow-hidden border-r border-border/60 bg-card/80 shadow-[14px_0_42px_-36px_hsl(var(--foreground)/0.5)] backdrop-blur-2xl md:flex">
-        <div className="pointer-events-none absolute -left-24 -top-28 h-64 w-64 rounded-full bg-primary/10 blur-3xl" />
+      <aside className="relative hidden w-[256px] shrink-0 flex-col overflow-hidden border-r border-[#d2cbc1] bg-[#eeeae4] shadow-[12px_0_30px_-25px_rgba(72,55,32,.4)] md:flex">
+        <div className="pointer-events-none absolute -left-24 -top-28 h-64 w-64 rounded-full bg-[#c98a28]/[0.06] blur-3xl" />
         {/* Logo */}
-        <div className="relative flex h-[76px] items-center gap-3 border-b border-border/40 px-5">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-lg shadow-primary/20">
-            <Sparkles className="h-[18px] w-[18px]" />
+        <div className="relative flex h-[88px] items-center gap-3 border-b border-[#d8d1c8] bg-[#f2eee8] px-[18px]">
+          <div className="relative h-12 w-12 shrink-0 drop-shadow-[0_5px_7px_rgba(151,96,19,.22)]">
+            <Image src="/pi-agent-mark.svg" alt="PI-Agent Logo" fill sizes="48px" className="object-contain" priority />
           </div>
           <div>
-            <h1 className="text-sm font-bold tracking-tight text-foreground">FinScope Pro Evals</h1>
-            <p className="mt-0.5 text-[10px] font-semibold tracking-[0.16em] text-muted-foreground">QUALITY OPS</p>
+            <h1 className="text-[15px] font-bold tracking-tight text-[#211f1c]">PI-Agent 平台</h1>
+            <p className="mt-0.5 text-[10px] text-[#77716a]">金融研究智能评测平台</p>
           </div>
         </div>
 
         {/* Navigation */}
-        <nav className="relative flex-1 px-3 py-5" aria-label="评测平台导航">
-          <p className="px-3 text-[10px] font-bold uppercase tracking-[0.16em] text-muted-foreground/70">工作台</p>
+        <nav className="relative flex-1 px-3 py-4" aria-label="评测平台导航">
+          <p className="px-2 pb-1 text-[11px] font-medium tracking-normal text-[#756d64]">工作台</p>
           <div className="mt-2 space-y-1">
             {VIEW_TABS.slice(0, 1).map((tab) => {
               const isActive = activeView === tab.id;
               return (
-                <button key={tab.id} type="button" onClick={() => changeView(tab.id)} aria-current={isActive ? "page" : undefined} className={cn("group flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition-all", isActive ? "bg-primary text-primary-foreground shadow-md shadow-primary/15" : "text-muted-foreground hover:bg-muted/60 hover:text-foreground")}>
+                <button key={tab.id} type="button" onClick={() => changeView(tab.id)} aria-current={isActive ? "page" : undefined} className={cn("group flex w-full items-center gap-3 rounded-lg border px-3 py-2.5 text-sm font-medium transition-all", isActive ? "border-[#d8aa5c] bg-gradient-to-r from-[#fffaf0] to-[#fffdf9] text-[#a96b14] shadow-[0_7px_18px_-15px_rgba(183,119,24,.8)]" : "border-transparent text-[#4f4a44] hover:bg-[#f4ecdf]")}>
                   <tab.icon className="h-4 w-4" />
                   <span>{tab.label}</span>
                 </button>
               );
             })}
           </div>
-          <p className="mt-6 px-3 text-[10px] font-bold uppercase tracking-[0.16em] text-muted-foreground/70">评测资产</p>
+          <p className="mt-4 px-2 pb-1 text-[11px] font-medium tracking-normal text-[#756d64]">评测资产</p>
           <div className="mt-2 space-y-1">
             {VIEW_TABS.slice(1, 3).map((tab) => {
               const isActive = activeView === tab.id;
               return (
-                <button key={tab.id} type="button" onClick={() => changeView(tab.id)} aria-current={isActive ? "page" : undefined} className={cn("flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition-all", isActive ? "bg-primary text-primary-foreground shadow-md shadow-primary/15" : "text-muted-foreground hover:bg-muted/60 hover:text-foreground")}>
+                <button key={tab.id} type="button" onClick={() => changeView(tab.id)} aria-current={isActive ? "page" : undefined} className={cn("flex w-full items-center gap-3 rounded-lg border px-3 py-2.5 text-sm font-medium transition-all", isActive ? "border-[#d8aa5c] bg-gradient-to-r from-[#fffaf0] to-[#fffdf9] text-[#a96b14] shadow-[0_7px_18px_-15px_rgba(183,119,24,.8)]" : "border-transparent text-[#4f4a44] hover:bg-[#f4ecdf]")}>
                   <tab.icon className="h-4 w-4" />
                   <span>{tab.label}</span>
                 </button>
               );
             })}
           </div>
-          <p className="mt-6 px-3 text-[10px] font-bold uppercase tracking-[0.16em] text-muted-foreground/70">执行与报告</p>
+          <p className="mt-4 px-2 pb-1 text-[11px] font-medium tracking-normal text-[#756d64]">执行与报告</p>
           <div className="mt-2 space-y-1">
             {VIEW_TABS.slice(3).map((tab) => {
               const isActive = activeView === tab.id;
               return (
-                <button key={tab.id} type="button" onClick={() => changeView(tab.id)} aria-current={isActive ? "page" : undefined} className={cn("flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition-all", isActive ? "bg-primary text-primary-foreground shadow-md shadow-primary/15" : "text-muted-foreground hover:bg-muted/60 hover:text-foreground")}>
+                <button key={tab.id} type="button" onClick={() => changeView(tab.id)} aria-current={isActive ? "page" : undefined} className={cn("flex w-full items-center gap-3 rounded-lg border px-3 py-2.5 text-sm font-medium transition-all", isActive ? "border-[#d8aa5c] bg-gradient-to-r from-[#fffaf0] to-[#fffdf9] text-[#a96b14] shadow-[0_7px_18px_-15px_rgba(183,119,24,.8)]" : "border-transparent text-[#4f4a44] hover:bg-[#f4ecdf]")}>
                   <tab.icon className="h-4 w-4" />
                   <span>{tab.label}</span>
                   {tab.id === "queue" && activeQueueCount > 0 && <span className={cn("ml-auto flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[10px] font-bold", isActive ? "bg-white/20 text-white" : "bg-amber-500/15 text-amber-500")}>{activeQueueCount}</span>}
@@ -361,20 +352,29 @@ export default function EvalsDashboardClient({ data }: Props) {
         </nav>
 
         {/* Sidebar footer */}
-        <div className="relative space-y-3 border-t border-border/40 p-3">
-          <div className="rounded-xl border border-border/60 bg-background/70 p-3">
+        <div className="relative space-y-4 border-t border-[#d8d1c8] bg-[#e9e5de] p-4">
+          <div className="overflow-hidden rounded-xl border border-[#d3cbc1] bg-[#f8f5f0] shadow-[0_10px_24px_-22px_rgba(74,53,25,.5)]">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-semibold text-foreground">系统状态</span>
-              <span className={cn("h-2 w-2 rounded-full", activeQueueCount ? "animate-pulse bg-amber-500" : "bg-emerald-500")} />
+              <span className="px-3 pt-3 text-xs font-semibold text-[#37322d]">系统状态：{activeQueueCount ? "运行中" : "正常 / 在线"}</span>
+              <span className={cn("mr-3 mt-3 h-2 w-2 rounded-full", activeQueueCount ? "animate-pulse bg-amber-500" : "bg-emerald-500")} />
             </div>
-            <p className="mt-1.5 text-[11px] leading-5 text-muted-foreground">
-              {activeQueueCount ? `${activeQueueCount} 个任务正在执行` : baselineReady ? "质量基线已就绪" : "等待首次基线评测"}
-            </p>
+            <div className="mt-2 divide-y divide-[#eee8df] px-3 text-[11px] text-[#777068]">
+              <div className="flex items-center justify-between py-2"><span>评测引擎</span><span className="text-[#4f9554]">在线</span></div>
+              <div className="flex items-center justify-between py-2"><span>存储服务</span><span className="text-[#4f9554]">在线</span></div>
+              <div className="py-2 text-[#8d857c]">更新时间：{new Date(dashboard.generatedAt).toLocaleString("zh-CN", { hour12: false })}</div>
+            </div>
           </div>
-          <Button variant="ghost" size="sm" asChild className="w-full justify-start gap-2.5 rounded-lg text-muted-foreground hover:text-foreground">
-            <Link href="/">
+          <Button variant="outline" size="sm" asChild className="h-10 w-full justify-center gap-2.5 rounded-lg border-[#ded7ce] bg-[#fffdfa] text-[#5e5750] hover:bg-[#f5efe7] hover:text-[#342f2a]">
+            <Link
+              href="/"
+              aria-label="返回系统首页"
+              onClick={(event) => {
+                event.preventDefault();
+                window.location.assign("/");
+              }}
+            >
               <ArrowLeft className="h-4 w-4" />
-              <span className="text-xs">返回 FinScope Pro</span>
+              <span className="text-xs">返回上层系统</span>
             </Link>
           </Button>
         </div>
@@ -383,11 +383,10 @@ export default function EvalsDashboardClient({ data }: Props) {
       {/* Main area */}
       <div className="flex flex-1 flex-col overflow-hidden">
         {/* Top bar */}
-        <header className="platform-header flex min-h-[76px] shrink-0 items-center justify-between gap-4 px-4 py-3 md:px-6 lg:px-8">
-          <div className="min-w-0">
-            <p className="hidden text-[10px] font-bold tracking-[0.16em] text-primary sm:block">{currentView.eyebrow}</p>
-            <div className="mt-0.5 flex items-center gap-3">
-              <h2 className="truncate text-lg font-bold tracking-tight text-foreground md:text-xl">
+        <header className="platform-header flex min-h-[76px] shrink-0 items-center justify-between gap-4 border-b border-[#e1dbd2] bg-[#fffdfa]/95 px-4 py-3 md:px-6 lg:px-7">
+          <div className="flex min-w-0 items-center gap-4">
+            <div className="flex items-center gap-3">
+              <h2 className="truncate text-xl font-bold tracking-tight text-[#24211e] md:text-2xl">
                 <span className="md:hidden">评测平台 · </span>{currentView.title}
               </h2>
             {activeQueueCount > 0 && (
@@ -398,24 +397,21 @@ export default function EvalsDashboardClient({ data }: Props) {
               </div>
             )}
             </div>
-            <p className="mt-0.5 hidden truncate text-xs text-muted-foreground lg:block">{currentView.description}</p>
+            <p className="hidden truncate border-l border-[#ddd6cc] pl-4 text-xs text-[#77716a] lg:block">{currentView.eyebrow}</p>
           </div>
 
           <div className="flex items-center gap-2">
-            <PlatformSwitcher />
-            <div className="mr-1 hidden text-right xl:block">
-              <p className="text-[11px] font-medium text-foreground">{formatGeneratedAt(dashboard.generatedAt)}</p>
-              <p className="text-[10px] text-muted-foreground">{dashboard.summary.caseCount} 条用例 · {dashboard.summary.capabilityCount} 个能力域</p>
+            <div className="mr-1 hidden items-center gap-2 text-right xl:flex">
+              <span className="text-[11px] text-[#77716a]">数据同步时间：</span>
+              <span className="text-[11px] font-medium tabular-nums text-[#4b4640]">{new Date(dashboard.generatedAt).toLocaleString("zh-CN", { hour12: false })}</span>
             </div>
-            <Button variant="outline" size="sm" onClick={() => void refreshDashboard()} disabled={isRefreshing} className="h-9 w-9 gap-2 rounded-lg px-0 sm:w-auto sm:px-3" aria-label="刷新评测数据">
-              <RefreshCcw className={cn("h-3.5 w-3.5", isRefreshing && "animate-spin")} />
-              <span className="hidden sm:inline">刷新</span>
+            <Button variant="ghost" size="sm" onClick={() => void refreshDashboard()} disabled={isRefreshing} className="h-9 w-9 rounded-lg p-0 text-[#625b53] hover:bg-[#f1ebe2]" aria-label="刷新评测数据">
+              <RefreshCcw className={cn("h-4 w-4", isRefreshing && "animate-spin")} />
             </Button>
-            <Button size="sm" onClick={() => changeView("evaluator")} className="hidden h-9 gap-2 rounded-lg px-3 shadow-sm sm:flex">
-              <Play className="h-3.5 w-3.5" />
+            <Button size="sm" onClick={() => changeView("evaluator")} className="hidden h-10 gap-2 rounded-lg border border-[#c18429] bg-gradient-to-b from-[#d69b42] to-[#b8751b] px-4 text-white shadow-[0_8px_18px_-10px_rgba(157,94,15,.8)] hover:from-[#c98b32] hover:to-[#a96513] sm:flex">
+              <Play className="h-4 w-4" />
               发起评测
             </Button>
-            <ThemeToggle compact />
           </div>
         </header>
 

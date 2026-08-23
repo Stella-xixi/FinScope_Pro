@@ -49,13 +49,13 @@ export function ResearchStatusBadge({ status, label }: { status: string; label?:
 }
 
 const TONES = {
-  primary: "bg-primary/10 text-primary",
-  emerald: "bg-emerald-500/10 text-emerald-500",
-  amber: "bg-amber-500/10 text-amber-500",
-  red: "bg-red-500/10 text-red-500",
-  blue: "bg-blue-500/10 text-blue-500",
-  violet: "bg-violet-500/10 text-violet-500",
-  slate: "bg-muted text-muted-foreground",
+  primary: "border-[#d9a85d]/20 bg-[#d9a85d]/10 text-[#e7bb72]",
+  emerald: "border-emerald-400/20 bg-emerald-400/10 text-emerald-400",
+  amber: "border-amber-400/20 bg-amber-400/10 text-amber-400",
+  red: "border-red-400/20 bg-red-400/10 text-red-400",
+  blue: "border-sky-400/20 bg-sky-400/10 text-sky-400",
+  violet: "border-violet-400/20 bg-violet-400/10 text-violet-400",
+  slate: "border-[#344953] bg-[#14232a] text-[#81959f]",
 };
 
 export function ResearchMetricCard({ icon, label, value, helper, tone = "primary" }: {
@@ -66,10 +66,10 @@ export function ResearchMetricCard({ icon, label, value, helper, tone = "primary
   tone?: keyof typeof TONES;
 }) {
   return (
-    <article data-research-metric className="rounded-xl border border-border/65 bg-card/90 p-3.5 transition-colors hover:border-border sm:p-5">
+    <article data-research-metric className="group rounded-2xl border border-[#293f49] bg-[linear-gradient(145deg,#0d1c24,#09161d)] p-3.5 shadow-[0_18px_42px_-36px_rgba(0,0,0,.95)] transition-all hover:-translate-y-0.5 hover:border-[#3c5662] hover:shadow-[0_24px_48px_-36px_rgba(0,0,0,.95)] sm:p-4">
       <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0"><p className="text-[11px] font-medium text-muted-foreground sm:text-xs">{label}</p><p className="mt-1.5 text-[1.35rem] font-bold tracking-tight text-foreground sm:mt-2 sm:text-2xl">{value}</p><p className="mt-1 line-clamp-2 text-[10px] leading-4 text-muted-foreground sm:text-[11px] sm:leading-5">{helper}</p></div>
-        <span className={cn("flex h-9 w-9 shrink-0 items-center justify-center rounded-lg sm:h-10 sm:w-10 sm:rounded-xl", TONES[tone])}>{icon}</span>
+        <div className="min-w-0"><p className="text-[10px] font-medium tracking-[0.08em] text-[#718690] sm:text-[11px]">{label}</p><p className="mt-1.5 text-[1.45rem] font-semibold tracking-[-0.04em] text-white sm:text-[1.65rem]">{value}</p><p className="mt-1 line-clamp-2 text-[10px] leading-4 text-[#687d87] sm:text-[11px] sm:leading-5">{helper}</p></div>
+        <span className={cn("flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border transition-transform group-hover:scale-105 sm:h-10 sm:w-10", TONES[tone])}>{icon}</span>
       </div>
     </article>
   );
@@ -83,7 +83,7 @@ export function ResearchSectionHeader({ eyebrow, title, description, action }: {
 }) {
   return (
     <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-      <div><p className="hidden text-[10px] font-bold tracking-[0.16em] text-primary sm:block">{eyebrow}</p><h2 className="text-xl font-bold tracking-tight text-foreground sm:mt-1.5">{title}</h2><p className="mt-1 max-w-3xl text-sm leading-6 text-muted-foreground">{description}</p></div>
+      <div><p className="text-[9px] font-semibold tracking-[0.2em] text-[#d6a558]">{eyebrow}</p><h2 className="mt-1.5 text-lg font-semibold tracking-[-0.02em] text-slate-100 sm:text-xl">{title}</h2><p className="mt-1 max-w-3xl text-xs leading-5 text-[#7f949e] sm:text-sm sm:leading-6">{description}</p></div>
       {action}
     </div>
   );

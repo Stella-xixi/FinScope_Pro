@@ -398,9 +398,13 @@ export default function ChatLogView({
               {message.role === "user" ? (
                 // User message - boxed on the right
                 <div className="flex justify-end">
-                  <div className="max-w-[80%]">
-                    <div className="bg-slate-100 rounded-lg px-4 py-3">
-                      <div className="text-sm text-slate-900 break-words">
+                  <div className="max-w-[88%]">
+                    <div className="quant-user-question-label mb-1.5 flex items-center justify-end gap-1.5 pr-1 text-[10px] font-semibold tracking-[0.08em]">
+                      <span className="h-px w-5 bg-[#9f8048]" aria-hidden="true" />
+                      你的问题
+                    </div>
+                    <div className="quant-user-question rounded-xl px-4 py-3">
+                      <div className="quant-user-question-text break-words text-sm font-medium leading-6">
                         {(() => {
                           const cleanedMessage = messageText;
 

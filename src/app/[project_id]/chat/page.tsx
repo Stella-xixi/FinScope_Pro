@@ -1015,15 +1015,27 @@ const persistProjectPreferences = useCallback(
   }, [isVisualCheck, projectId]);
 
   const readGenerationTerminalSnapshot = useCallback(async (): Promise<QuantGenerationTerminalSnapshot | null> => {
-    const response = await fetch(
-      `${API_BASE}/api/projects/${projectId}/generation/status`,
-      { cache: 'no-store' },
-    );
-    if (!response.ok) {
+    try {
+      const response = await fetch(
+        `${API_BASE}/api/projects/${projectId}/generation/status`,
+        {
+          cache: 'no-store',
+          signal: AbortSignal.timeout(8_000),
+        },
+      );
+      if (!response.ok) {
+        return null;
+      }
+
+      const payload = await response.json();
+      return (payload?.data ?? null) as QuantGenerationTerminalSnapshot | null;
+    } catch {
+      // The reconciliation loop is intentionally best-effort. Dev-server hot
+      // reloads, navigation and short API restarts can briefly abort fetch;
+      // returning null lets the next polling interval retry without surfacing
+      // a recoverable network interruption as a runtime error.
       return null;
     }
-    const payload = await response.json();
-    return (payload?.data ?? null) as QuantGenerationTerminalSnapshot | null;
   }, [projectId]);
 
   const start = useCallback(async (options: {
@@ -2885,9 +2897,107 @@ const persistProjectPreferences = useCallback(
         .qp-code-preview {
           color: #374151;
         }
+        .dashboard-generation-theme {
+          --background: 36 14% 19%;
+          --foreground: 39 31% 91%;
+          --card: 36 13% 23%;
+          --card-foreground: 39 31% 91%;
+          --popover: 36 13% 22%;
+          --popover-foreground: 39 31% 91%;
+          --primary: 38 72% 65%;
+          --primary-foreground: 36 24% 14%;
+          --secondary: 36 11% 27%;
+          --secondary-foreground: 39 24% 88%;
+          --muted: 36 10% 27%;
+          --muted-foreground: 37 14% 70%;
+          --accent: 38 28% 31%;
+          --accent-foreground: 40 38% 93%;
+          --border: 38 24% 41%;
+          --input: 37 18% 37%;
+          --ring: 38 72% 65%;
+          --surface: 36 14% 18%;
+          --surface-secondary: 36 12% 22%;
+          --shadow-color: 32 30% 8%;
+        }
+        .dashboard-generation-theme.chat-workspace {
+          background:
+            radial-gradient(circle at 8% 0%, hsl(40 55% 70% / 0.2), transparent 34rem),
+            radial-gradient(circle at 92% 4%, hsl(34 46% 56% / 0.14), transparent 32rem),
+            linear-gradient(145deg, hsl(36 16% 24%), hsl(36 14% 19%) 55%, hsl(34 13% 17%));
+        }
+        .dashboard-generation-theme .workspace-topbar,
+        .dashboard-generation-theme .workspace-panel,
+        .dashboard-generation-theme .platform-header {
+          box-shadow: 0 1px 0 hsl(42 45% 80% / 0.12) inset, 0 18px 44px -34px hsl(30 35% 7% / 0.7);
+        }
+        .dashboard-generation-theme .bg-white,
+        .dashboard-generation-theme .bg-slate-50,
+        .dashboard-generation-theme .bg-slate-100 {
+          background-color: hsl(var(--card));
+        }
+        .dashboard-generation-theme .bg-slate-200 {
+          background-color: hsl(var(--muted));
+        }
+        .dashboard-generation-theme .border-slate-200,
+        .dashboard-generation-theme .border-slate-300 {
+          border-color: hsl(var(--border));
+        }
+        .dashboard-generation-theme .text-slate-900,
+        .dashboard-generation-theme .text-slate-800,
+        .dashboard-generation-theme .text-slate-700 {
+          color: hsl(var(--foreground));
+        }
+        .dashboard-generation-theme .text-slate-600,
+        .dashboard-generation-theme .text-slate-500,
+        .dashboard-generation-theme .text-slate-400 {
+          color: hsl(var(--muted-foreground));
+        }
+        .dashboard-generation-theme .quant-chat-composer {
+          background: linear-gradient(145deg, #353129, #2b2823) !important;
+          border-color: #8e7549 !important;
+        }
+        .dashboard-generation-theme .quant-chat-textarea {
+          color: #fff3df !important;
+          background: linear-gradient(145deg, #26231f, #2d2923) !important;
+          border-color: #695b42 !important;
+          caret-color: #e8b963;
+          box-shadow: inset 0 1px 0 rgba(255, 238, 205, 0.05);
+        }
+        .dashboard-generation-theme .quant-chat-textarea::placeholder {
+          color: #bbae97 !important;
+          opacity: 1;
+        }
+        .dashboard-generation-theme .quant-chat-textarea:focus {
+          color: #fff8ea !important;
+          background: linear-gradient(145deg, #29251f, #322c24) !important;
+          border-color: #bd9654 !important;
+          box-shadow: 0 0 0 3px rgba(213, 170, 91, 0.11), inset 0 1px 0 rgba(255, 238, 205, 0.06);
+        }
+        .dashboard-generation-theme .quant-chat-suggestion {
+          color: #ddceb2 !important;
+          background: #39342d !important;
+          border-color: #766443 !important;
+        }
+        .dashboard-generation-theme .quant-chat-suggestion:hover {
+          color: #fff2d6 !important;
+          background: #463d30 !important;
+          border-color: #c49a54 !important;
+        }
+        .dashboard-generation-theme .quant-user-question-label {
+          color: #e2bd76 !important;
+        }
+        .dashboard-generation-theme .quant-user-question {
+          border: 1px solid #a9874d !important;
+          background: linear-gradient(135deg, #514532, #40382d) !important;
+          box-shadow: 0 10px 24px -19px rgba(0, 0, 0, 0.95), inset 0 1px 0 rgba(255, 235, 197, 0.1);
+        }
+        .dashboard-generation-theme .quant-user-question-text,
+        .dashboard-generation-theme .quant-user-question-text * {
+          color: #fff4df !important;
+        }
       `}</style>
 
-      <div className="chat-workspace workspace-studio relative flex h-dvh flex-col overflow-hidden" role="main">
+      <div className="chat-workspace workspace-studio dashboard-generation-theme relative flex h-dvh flex-col overflow-hidden" role="main">
         {isChatPaneResizing && (
           <div className="fixed inset-0 z-[100] cursor-col-resize" aria-hidden="true" />
         )}
@@ -2902,7 +3012,7 @@ const persistProjectPreferences = useCallback(
             >
               <FaArrowLeft size={13} />
             </button>
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#ee6b4d] to-[#d84d35] text-sm font-bold text-white shadow-[0_8px_20px_-10px_rgba(224,83,57,0.8)]">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#e3b966] to-[#9b7135] text-sm font-bold text-[#2d2418] shadow-[0_8px_20px_-10px_rgba(210,163,80,0.8)]">
               Q
             </div>
             <div className="min-w-0">
@@ -3575,9 +3685,9 @@ const persistProjectPreferences = useCallback(
                         className="absolute inset-0 hidden transition-all duration-1000 ease-in-out"
                         style={{
                           background: `radial-gradient(circle at 50% 100%,
-                            ${activeBrandColor}66 0%,
-                            ${activeBrandColor}4D 25%,
-                            ${activeBrandColor}33 50%,
+                            #d6aa5e66 0%,
+                            #b889404d 25%,
+                            #8e672f33 50%,
                             transparent 70%)`
                         }}
                       />
@@ -3586,8 +3696,8 @@ const persistProjectPreferences = useCallback(
                         className="absolute inset-0 block transition-all duration-1000 ease-in-out"
                         style={{
                           background: `radial-gradient(circle at 50% 100%,
-                            ${activeBrandColor}40 0%,
-                            ${activeBrandColor}26 25%,
+                            #d6aa5e40 0%,
+                            #b8894026 25%,
                             transparent 50%)`
                         }}
                       />
@@ -3630,7 +3740,7 @@ const persistProjectPreferences = useCallback(
                                 <div
                                   className="w-full h-full"
                                   style={{
-                                    backgroundColor: activeBrandColor,
+                                    backgroundColor: '#d6aa5e',
                                     mask: 'url(/Symbol_white.png) no-repeat center/contain',
                                     WebkitMask: 'url(/Symbol_white.png) no-repeat center/contain',
                                     opacity: 0.9
@@ -3645,9 +3755,9 @@ const persistProjectPreferences = useCallback(
                                     className="w-14 h-14 border-4 rounded-full animate-spin"
                                     style={{
                                       borderTopColor: 'transparent',
-                                      borderRightColor: activeBrandColor,
-                                      borderBottomColor: activeBrandColor,
-                                      borderLeftColor: activeBrandColor,
+                                      borderRightColor: '#d6aa5e',
+                                      borderBottomColor: '#d6aa5e',
+                                      borderLeftColor: '#d6aa5e',
                                     }}
                                   />
                                 ) : (

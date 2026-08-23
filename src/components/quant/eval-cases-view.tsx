@@ -50,11 +50,13 @@ function MetricCard({
   icon,
   label,
   value,
+  description,
   tone = 'blue',
 }: {
   icon: ReactNode;
   label: string;
   value: ReactNode;
+  description: string;
   tone?: 'blue' | 'emerald' | 'amber' | 'red';
 }) {
   const toneClass = {
@@ -65,45 +67,18 @@ function MetricCard({
   }[tone];
 
   return (
-    <div className="rounded-xl border border-border/50 bg-card/85 px-3.5 py-3.5 shadow-[0_14px_34px_-30px_hsl(var(--shadow-color)/0.55)] sm:px-5 sm:py-4">
-      <div className="flex items-center gap-3">
-        <div className={cn('flex h-9 w-9 shrink-0 items-center justify-center rounded-lg', toneClass)}>
+    <div className="rounded-[14px] border border-[#e5e8ec] bg-white px-4 py-4 shadow-[0_12px_28px_-24px_rgba(30,41,59,.45)] sm:px-5">
+      <div className="flex items-center gap-4">
+        <div className={cn('flex h-14 w-14 shrink-0 items-center justify-center rounded-full', toneClass)}>
           {icon}
         </div>
         <div className="min-w-0">
-          <div className="text-xl font-bold tabular-nums text-foreground">{value}</div>
-          <div className="text-xs text-muted-foreground">{label}</div>
+          <div className="text-[13px] font-medium text-[#293142]">{label}</div>
+          <div className="mt-0.5 text-2xl font-bold leading-none tabular-nums text-[#0f172a]">{value}</div>
+          <div className="mt-2 text-[11px] text-[#7b8494]">{description}</div>
         </div>
       </div>
     </div>
-  );
-}
-
-function FilterChip({
-  active,
-  icon,
-  children,
-  onClick,
-}: {
-  active: boolean;
-  icon?: ReactNode;
-  children: ReactNode;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={cn(
-        'inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-colors',
-        active
-          ? 'border-primary/40 bg-primary/10 text-primary shadow-sm shadow-primary/5'
-          : 'border-slate-200/80 bg-background text-muted-foreground hover:border-primary/25 hover:bg-primary/5 hover:text-primary dark:border-border/50',
-      )}
-    >
-      {icon}
-      {children}
-    </button>
   );
 }
 
@@ -476,40 +451,47 @@ export function EvalCasesView({
   ];
 
   return (
-    <div className="space-y-5">
-      <section className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-        <MetricCard icon={<ClipboardList className="h-4 w-4" />} label="全部用例" value={selectedEvalSetCases.length} />
-        <MetricCard icon={<CheckCircle2 className="h-4 w-4" />} label="最近通过" value={passedCount} tone="emerald" />
-        <MetricCard icon={<Clock3 className="h-4 w-4" />} label="未运行" value={notRunCount} tone="amber" />
-        <MetricCard icon={<TriangleAlert className="h-4 w-4" />} label="需关注" value={failedCount} tone="red" />
+    <div className="space-y-4">
+      <section className="rounded-[20px] border border-[#e7e9ed] bg-white p-4 shadow-[0_18px_40px_-34px_rgba(30,41,59,.55)] sm:p-5">
+        <div className="mb-5">
+          <h2 className="text-[22px] font-bold tracking-tight text-[#101827]">
+            <span className="mr-2 font-extrabold">TEST INVENTORY</span>测试用例
+          </h2>
+          <p className="mt-1 text-[13px] text-[#667085]">维护输入场景、预期契约与能力覆盖。</p>
+        </div>
+        <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+          <MetricCard icon={<ClipboardList className="h-6 w-6" />} label="全部用例" value={selectedEvalSetCases.length} description="总用例数量" />
+          <MetricCard icon={<CheckCircle2 className="h-6 w-6" />} label="最近通过" value={passedCount} description="通过用例数量" tone="emerald" />
+          <MetricCard icon={<Clock3 className="h-6 w-6" />} label="未运行" value={notRunCount} description="尚未运行的用例" tone="amber" />
+          <MetricCard icon={<TriangleAlert className="h-6 w-6" />} label="需关注" value={failedCount} description="异常或失败用例" tone="red" />
+        </div>
       </section>
 
-      <section className="overflow-hidden rounded-xl border border-border/50 bg-card/90 shadow-[0_18px_42px_-34px_hsl(var(--shadow-color)/0.55)]">
-        <div className="border-b border-slate-200/70 p-4 dark:border-border/40">
-          <div className="mb-3 flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
+      <section className="overflow-hidden rounded-[20px] border border-[#e7e9ed] bg-white shadow-[0_18px_42px_-34px_rgba(30,41,59,.55)]">
+        <div className="border-b border-[#e8ebef] p-4 sm:p-5">
+          <div className="mb-4 flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <div className="flex items-center gap-2">
-                <h3 className="text-sm font-semibold text-foreground">用例资产库</h3>
-                <Badge variant="secondary" className="h-5 rounded px-1.5 text-[10px]">{totalCaseCount} 条</Badge>
+                <h3 className="text-lg font-bold text-[#182132]">用例资产库</h3>
+                <span className="text-sm text-[#536075]">（共 {totalCaseCount} 条）</span>
               </div>
-              <p className="mt-1 text-xs text-muted-foreground">按能力、输入类型与最近结果筛选，并可批量发起评测。</p>
+              <p className="mt-1 text-xs text-[#7b8494]">按能力、输入类型与最近结果筛选，并可批量发起评测。</p>
             </div>
           </div>
           <div
             data-eval-cases-toolbar
-            className="rounded-2xl border border-slate-200/80 bg-background/80 p-3 shadow-sm dark:border-border/40 dark:bg-card/70"
+            className="flex flex-col gap-3 xl:flex-row xl:items-center"
           >
-            <div className="flex flex-col items-stretch gap-3 lg:grid lg:grid-cols-[minmax(220px,300px)_minmax(0,1fr)_auto] lg:items-center">
-              <div data-eval-cases-toolbar-search className="relative min-w-0">
+              <div data-eval-cases-toolbar-search className="relative min-w-0 xl:w-[300px] xl:shrink-0">
                 <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                 <Input
                   value={caseKeyword}
                   onChange={(event) => onCaseKeywordChange(event.target.value)}
                   placeholder="搜索用例 ID、名称、用户 Query..."
-                  className="h-11 rounded-xl border-slate-200/80 bg-card/70 pl-9 text-sm shadow-none dark:border-border/50 dark:bg-background"
+                  className="h-10 rounded-lg border-[#dde2e8] bg-white pl-9 text-sm shadow-none"
                 />
               </div>
-              <div data-eval-cases-toolbar-filters className="flex min-w-0 flex-wrap items-center justify-start gap-2">
+              <div data-eval-cases-toolbar-filters className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
                 <EvalSelect
                   value={typeFilter}
                   onValueChange={setTypeFilter}
@@ -517,7 +499,7 @@ export function EvalCasesView({
                     { value: 'all', label: '全部类型' },
                     ...typeOptions.map((type) => ({ value: type, label: type })),
                   ]}
-                  className="h-9 w-[120px] rounded-full border-slate-200/80 shadow-none dark:border-border/50"
+                  className="h-10 w-[130px] rounded-lg border-[#dde2e8] bg-white shadow-none"
                   contentClassName="min-w-[160px]"
                 />
                 <EvalSelect
@@ -527,37 +509,24 @@ export function EvalCasesView({
                     { value: 'all', label: '全部能力' },
                     ...capabilityOptions.map((capability) => ({ value: capability, label: capability })),
                   ]}
-                  className="h-9 w-[120px] rounded-full border-slate-200/80 shadow-none dark:border-border/50"
+                  className="h-10 w-[130px] rounded-lg border-[#dde2e8] bg-white shadow-none"
                   contentClassName="min-w-[170px]"
                 />
-                {statusFilters.map((filter) => {
-                  const isActive = statusFilter === filter.id;
-                  const icon = filter.id === 'passed'
-                    ? <CheckCircle2 className="h-3.5 w-3.5" />
-                    : filter.id === 'failed'
-                      ? <TriangleAlert className="h-3.5 w-3.5" />
-                      : filter.id === 'not_run'
-                        ? <Clock3 className="h-3.5 w-3.5" />
-                        : <ClipboardList className="h-3.5 w-3.5" />;
-                  return (
-                    <FilterChip
-                      key={filter.id}
-                      active={isActive}
-                      icon={icon}
-                      onClick={() => setStatusFilter(filter.id)}
-                    >
+                <div className="flex h-10 overflow-hidden rounded-lg border border-[#dde2e8] bg-[#fafbfc] p-1">
+                  {statusFilters.map((filter) => (
+                    <button key={filter.id} type="button" onClick={() => setStatusFilter(filter.id)} className={cn('min-w-[58px] rounded-md px-3 text-xs font-medium transition-all', statusFilter === filter.id ? 'bg-[#fff7e8] text-[#a9670d] shadow-sm' : 'text-[#556174] hover:text-[#1f2937]')}>
                       {filter.label}
-                    </FilterChip>
-                  );
-                })}
+                    </button>
+                  ))}
+                </div>
               </div>
-              <div className="flex w-full flex-col items-stretch gap-2 sm:w-auto sm:flex-row sm:items-center lg:justify-self-end">
+              <div className="flex w-full shrink-0 items-center gap-2 sm:w-auto">
                 <Button
                   variant="outline"
                   size="sm"
                   onClick={onRunSelection}
                   disabled={isStarting || selectedCaseCount === 0}
-                  className="h-9 gap-1.5 rounded-full border-slate-200/80 px-4 text-xs shadow-none dark:border-border/50"
+                  className="h-10 gap-1.5 rounded-lg border-[#bcd2f4] bg-[#eef5ff] px-4 text-xs text-[#2868c7] shadow-none hover:bg-[#e4efff]"
                 >
                   {isStarting && selectedCaseCount > 0 ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Play className="h-3.5 w-3.5" />}
                   运行已选
@@ -570,18 +539,17 @@ export function EvalCasesView({
                 <Button
                   size="sm"
                   onClick={() => setCreateOpen(true)}
-                  className="h-9 gap-1.5 rounded-full px-4 text-xs"
+                  className="h-10 gap-1.5 rounded-lg border border-[#d5aa61] bg-gradient-to-b from-[#f8e6c3] to-[#e8bd72] px-5 text-xs text-[#5e3b09] shadow-[0_8px_18px_-12px_rgba(164,102,17,.7)] hover:from-[#f3dab0] hover:to-[#dda956]"
                 >
                   <Plus className="h-3.5 w-3.5" />
                   新增用例
                 </Button>
-              </div>
             </div>
           </div>
         </div>
 
         <div className="hidden overflow-x-auto md:block">
-          <table className="w-full min-w-[1200px] text-sm">
+          <table className="w-full min-w-[1080px] table-fixed text-sm">
             <thead>
               <tr className="border-b border-border/40 bg-muted/20 text-left text-xs font-medium text-muted-foreground">
                 <th className="w-11 px-4 py-3">
@@ -595,14 +563,14 @@ export function EvalCasesView({
                     aria-label="选择当前页测试用例"
                   />
                 </th>
-                <th className="px-4 py-3">用例名称</th>
-                <th className="px-4 py-3">用户 Query</th>
-                <th className="px-4 py-3">标签</th>
-                <th className="px-4 py-3 text-center">预期标的</th>
-                <th className="px-4 py-3">状态</th>
-                <th className="px-4 py-3">所属能力</th>
-                <th className="px-4 py-3">最近运行</th>
-                <th className="px-4 py-3 text-right">操作</th>
+                <th className="w-[190px] px-3 py-3">用例名称 / ID</th>
+                <th className="w-[220px] px-3 py-3">用户 Query</th>
+                <th className="w-[210px] px-3 py-3">标签</th>
+                <th className="w-[120px] px-3 py-3">预期标的</th>
+                <th className="w-[82px] px-3 py-3">状态</th>
+                <th className="w-[100px] px-3 py-3">所属能力</th>
+                <th className="w-[90px] px-3 py-3">最近运行</th>
+                <th className="w-12 px-3 py-3 text-right"></th>
               </tr>
             </thead>
             <tbody>
@@ -618,7 +586,7 @@ export function EvalCasesView({
                       isSelected && 'bg-primary/5',
                     )}
                   >
-                    <td className="px-4 py-3">
+                    <td className="px-3 py-3">
                       <input
                         type="checkbox"
                         checked={isSelected}
@@ -631,19 +599,18 @@ export function EvalCasesView({
                       <button
                         type="button"
                         onClick={() => toggleCaseSelection(testCase.id)}
-                        className="flex min-w-0 items-center gap-2 text-left"
+                        className="block min-w-0 text-left"
                       >
-                        <FileText className="h-4 w-4 shrink-0 text-primary" />
-                        <span className={cn('max-w-[260px] truncate font-semibold', isSelected ? 'text-primary' : 'text-foreground')}>
+                        <span className={cn('block truncate font-semibold', isSelected ? 'text-primary' : 'text-foreground')}>
                           {testCase.name}
                         </span>
                       </button>
                       <p className="mt-0.5 max-w-[260px] truncate font-mono text-[11px] text-muted-foreground">{testCase.id}</p>
                     </td>
-                    <td className="max-w-[290px] px-4 py-3 text-muted-foreground">
+                    <td className="px-3 py-3 text-muted-foreground">
                       <span className="line-clamp-1">{testCase.question}</span>
                     </td>
-                    <td className="px-4 py-3">
+                    <td className="px-3 py-3">
                       <div className="flex max-w-[230px] flex-wrap gap-1">
                         <Badge variant="outline" className="whitespace-nowrap border-blue-500/20 bg-blue-500/5 text-[10px] text-primary">
                           {testCase.typeLabel}
@@ -668,25 +635,25 @@ export function EvalCasesView({
                         )}
                       </div>
                     </td>
-                    <td className="px-4 py-3 text-center">
+                    <td className="px-3 py-3">
                       <span className="inline-flex items-center gap-1 rounded-md bg-muted/50 px-2 py-1 font-mono text-xs text-primary">
                         <Tags className="h-3 w-3" />
                         {testCase.expectedSymbols.slice(0, 2).join(', ') || '-'}
                       </span>
                     </td>
-                    <td className="px-4 py-3">{statusPill(result)}</td>
-                    <td className="px-4 py-3">
+                    <td className="px-3 py-3">{statusPill(result)}</td>
+                    <td className="px-3 py-3">
                       <Badge className="min-w-[76px] justify-center whitespace-nowrap border-primary/20 bg-primary/10 px-2.5 text-xs text-primary hover:bg-primary/10">
                         {testCase.capabilityLabel}
                       </Badge>
                     </td>
-                    <td className="px-4 py-3 text-muted-foreground">
+                    <td className="px-3 py-3 text-xs text-muted-foreground">
                       {result ? formatRelativeTime(latestRun?.createdAt) : '-'}
                     </td>
-                    <td className="px-4 py-3">
+                    <td className="px-2 py-3">
                       <div className="flex justify-end gap-1">
                         {latestRun && result && (
-                          <Button variant="ghost" size="icon" asChild className="h-8 w-8 text-muted-foreground hover:text-foreground" aria-label="查看结果">
+                          <Button variant="ghost" size="icon" asChild className="hidden h-8 w-8 text-muted-foreground hover:text-foreground" aria-label="查看结果">
                             <Link href={`/eval-platform/runs/${latestRun.id}#case-${result.id}`}>
                               <FileText className="h-3.5 w-3.5" />
                             </Link>

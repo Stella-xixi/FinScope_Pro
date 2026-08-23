@@ -634,46 +634,63 @@ export async function heartbeatPiAgentGenerationJob(input: {
   leaseTtlMs: number;
 }): Promise<{ leaseExpiresAt: string }> {
   assertLeaseTtl(input.leaseTtlMs);
-  return prisma.$transaction(async (tx) => {
-    const now = await databaseNow(tx);
-    const current = await lockJob(
-      tx,
-      input.fence.projectId,
-      input.fence.requestId,
-    );
-    if (!current) {
-      throw new PiAgentGenerationDispatchError(
-        "GENERATION_DISPATCH_NOT_FOUND",
-        "Generation dispatch job does not exist.",
-      );
-    }
-    assertFence(current, input.fence, now);
-    const leaseExpiresAt = new Date(now.getTime() + input.leaseTtlMs);
-    const updated = await tx.agentGenerationJob.updateMany({
-      where: {
-        id: current.id,
-        version: current.version,
-        status: "running",
-        leaseOwner: input.fence.leaseOwner,
-        fencingToken: input.fence.fencingToken,
-        leaseExpiresAt: { gt: now },
-      },
-      data: {
-        leaseExpiresAt,
-        lastHeartbeatAt: now,
-        version: { increment: 1 },
-      },
-    });
-    if (updated.count !== 1) {
-      throw new PiAgentGenerationDispatchError(
-        "GENERATION_DISPATCH_LEASE_LOST",
-        "Generation dispatch heartbeat lost a concurrent write.",
-        input.fence.projectId,
-        input.fence.requestId,
-      );
-    }
+  const renewed = await prisma.$queryRaw<Array<{ leaseExpiresAt: Date }>>(
+    Prisma.sql`
+      UPDATE agent_generation_jobs
+      SET
+        lease_expires_at = clock_timestamp() + (${input.leaseTtlMs} * INTERVAL '1 millisecond'),
+        last_heartbeat_at = clock_timestamp(),
+        version = version + 1,
+        updated_at = clock_timestamp()
+      WHERE id = ${input.fence.jobId}::uuid
+        AND project_id = ${input.fence.projectId}
+        AND request_id = ${input.fence.requestId}
+        AND status = 'running'
+        AND lease_owner = ${input.fence.leaseOwner}
+        AND fencing_token = ${input.fence.fencingToken}
+        AND lease_expires_at > clock_timestamp()
+      RETURNING lease_expires_at AS "leaseExpiresAt"
+    `,
+  );
+  const leaseExpiresAt = renewed[0]?.leaseExpiresAt;
+  if (
+    leaseExpiresAt instanceof Date &&
+    !Number.isNaN(leaseExpiresAt.getTime())
+  ) {
     return { leaseExpiresAt: leaseExpiresAt.toISOString() };
-  });
+  }
+
+  // Preserve the detailed domain errors on the uncommon failed-renewal path.
+  // The successful hot path remains one atomic statement and cannot expire as
+  // a Prisma interactive transaction while waiting for a concurrent row lock.
+  const [current, clock] = await Promise.all([
+    prisma.agentGenerationJob.findUnique({
+      where: { id: input.fence.jobId },
+    }),
+    prisma.$queryRaw<Array<{ databaseNow: Date }>>(Prisma.sql`
+      SELECT clock_timestamp() AS "databaseNow"
+    `),
+  ]);
+  if (!current) {
+    throw new PiAgentGenerationDispatchError(
+      "GENERATION_DISPATCH_NOT_FOUND",
+      "Generation dispatch job does not exist.",
+    );
+  }
+  const now = clock[0]?.databaseNow;
+  if (!(now instanceof Date) || Number.isNaN(now.getTime())) {
+    throw new PiAgentGenerationDispatchError(
+      "GENERATION_DISPATCH_DATABASE_CLOCK_UNAVAILABLE",
+      "Database clock is unavailable for dispatch fencing.",
+    );
+  }
+  assertFence(current, input.fence, now);
+  throw new PiAgentGenerationDispatchError(
+    "GENERATION_DISPATCH_LEASE_LOST",
+    "Generation dispatch heartbeat lost a concurrent write.",
+    input.fence.projectId,
+    input.fence.requestId,
+  );
 }
 
 export async function finishPiAgentGenerationJob(input: {

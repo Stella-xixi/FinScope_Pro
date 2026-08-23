@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import os
 from pathlib import Path
 
@@ -57,6 +58,13 @@ def load_market_environment(root: Path | None = None) -> None:
         os.environ.setdefault(key, value)
 
 
+def selector_loop_factory(*, use_subprocess: bool = False) -> asyncio.AbstractEventLoop:
+    del use_subprocess
+    # Uvicorn 0.48 selects a ProactorEventLoop on Windows, but psycopg's async
+    # implementation requires a selector-based loop there.
+    return asyncio.SelectorEventLoop()
+
+
 def main() -> None:
     load_market_environment()
     host = os.getenv("QUANTPILOT_MARKET_HOST", "127.0.0.1")
@@ -65,6 +73,7 @@ def main() -> None:
         "finscope_market_data.api:app",
         host=host,
         port=port,
+        loop=selector_loop_factory,
         reload=os.getenv("QUANTPILOT_MARKET_RELOAD", "0") == "1",
     )
 

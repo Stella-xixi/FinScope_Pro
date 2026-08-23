@@ -69,6 +69,7 @@ import {
   mapDbSchedule,
   normalizeRun,
 } from './runtime-mappers';
+import { isCompletedEvalReportForQueueItem, isEvalProcessAlive } from './runtime-process';
 
 export {
   createQuantEvalCase,
@@ -322,6 +323,11 @@ async function updateQueueItem(id: string, patch: Partial<QuantEvalQueueItem>): 
 async function latestReportAfter(startedAtMs: number, mode: QuantEvalQueueItem['mode']): Promise<QuantEvalRun | null> {
   const runs = await getQuantEvalRuns(5);
   return runs.find((run) => run.mtimeMs >= startedAtMs - 1000 && (run.metadata.suite?.mode ?? 'contract') === mode) ?? null;
+}
+
+async function completedReportForQueueItem(item: QuantEvalQueueItem): Promise<QuantEvalRun | null> {
+  const runs = await getQuantEvalRuns(20);
+  return runs.find((run) => isCompletedEvalReportForQueueItem(run, item)) ?? null;
 }
 
 async function readRepairTickets(): Promise<QuantEvalRepairTicket[]> {
@@ -595,20 +601,33 @@ function runBenchmarkQueueItem(item: QuantEvalQueueItem) {
     runningChildren.set(item.id, child);
     await updateQueueItem(item.id, { pid: child.pid ?? null });
 
+    const outputChunks: string[] = [];
+    let outputLength = 0;
+
     const appendLog = async (chunk: Buffer | string) => {
       await fs.appendFile(logPath, chunk);
     };
 
-    child.stdout.on('data', (chunk) => {
+    const captureOutput = (chunk: Buffer | string) => {
+      const text = chunk.toString();
+      outputChunks.push(text);
+      outputLength += text.length;
+      while (outputLength > 32_000 && outputChunks.length > 1) {
+        outputLength -= outputChunks.shift()?.length ?? 0;
+      }
       void appendLog(chunk);
+    };
+
+    child.stdout.on('data', (chunk) => {
+      captureOutput(chunk);
     });
     child.stderr.on('data', (chunk) => {
-      void appendLog(chunk);
+      captureOutput(chunk);
     });
     child.on('error', (error) => {
       void (async () => {
         const current = (await readQueue()).find((entry) => entry.id === item.id);
-        if (current?.status === 'cancelled') {
+        if (current && current.status !== 'running') {
           runningChildren.delete(item.id);
           await processEvalQueue();
           return;
@@ -626,19 +645,29 @@ function runBenchmarkQueueItem(item: QuantEvalQueueItem) {
     child.on('close', (code, signal) => {
       void (async () => {
         const current = (await readQueue()).find((entry) => entry.id === item.id);
-        if (current?.status === 'cancelled') {
+        if (current && current.status !== 'running') {
           runningChildren.delete(item.id);
           await processEvalQueue();
           return;
         }
         const report = await latestReportAfter(startedAtMs, item.mode);
+        const processOutput = outputChunks.join('');
+        const failureMatch = processOutput.match(/(?:TypeError|Error):\s*([^\r\n]+)/u);
+        const failureSummary = failureMatch?.[0]?.trim()
+          ?? processOutput.split(/\r?\n/u).map((line) => line.trim()).filter(Boolean).at(-1)
+          ?? null;
+        const passed = report ? report.passed : code === 0;
         await updateQueueItem(item.id, {
-          status: code === 0 ? 'passed' : 'failed',
-          finishedAt: new Date().toISOString(),
+          status: passed ? 'passed' : 'failed',
+          finishedAt: report?.metadata.finishedAt ?? new Date().toISOString(),
           exitCode: code,
           reportId: report?.id ?? null,
           reportPath: report?.filePath ?? null,
-          error: code === 0 ? null : `benchmark 退出码 ${code ?? signal ?? 'unknown'}`,
+          error: passed
+            ? null
+            : failureSummary
+              ? `${failureSummary}（benchmark 退出码 ${code ?? signal ?? 'unknown'}）`
+              : `benchmark 退出码 ${code ?? signal ?? 'unknown'}`,
         });
         runningChildren.delete(item.id);
         if (report && !report.passed) {
@@ -668,6 +697,74 @@ async function processEvalQueue(): Promise<void> {
   }
 }
 
+async function reconcileExitedEvalRuns(queue: QuantEvalQueueItem[]): Promise<QuantEvalQueueItem[]> {
+  let reconciled = queue;
+  for (const item of queue) {
+    const processAlive = runningChildren.has(item.id) || isEvalProcessAlive(item.pid);
+    if (item.status === 'running' || item.status === 'failed') {
+      const report = await completedReportForQueueItem(item);
+      const shouldReconcile = report && (item.status === 'running' || (report.passed && item.status === 'failed'));
+      if (report && shouldReconcile) {
+        const updated = await updateQueueItem(item.id, {
+          status: report.passed ? 'passed' : 'failed',
+          finishedAt: report.metadata.finishedAt ?? report.createdAt,
+          exitCode: report.passed ? 0 : (item.exitCode ?? 1),
+          reportId: report.id,
+          reportPath: report.filePath,
+          error: report.passed ? null : '评测报告未通过，请查看失败用例详情。',
+        });
+        if (updated) {
+          reconciled = reconciled.map((entry) => entry.id === updated.id ? updated : entry);
+        }
+
+        if (item.status === 'running') {
+          const child = runningChildren.get(item.id);
+          runningChildren.delete(item.id);
+          try {
+            if (child) child.kill();
+            else if (item.pid) process.kill(item.pid);
+          } catch {
+            // The report is authoritative; the process may have exited between probes.
+          }
+          await processEvalQueue();
+        }
+        continue;
+      }
+    }
+    if (
+      item.status === 'failed' &&
+      item.error === '评测子进程已退出，但未生成可读取的评测报告。' &&
+      processAlive
+    ) {
+      const updated = await updateQueueItem(item.id, {
+        status: 'running',
+        finishedAt: null,
+        error: null,
+      });
+      if (updated) {
+        reconciled = reconciled.map((entry) => entry.id === updated.id ? updated : entry);
+      }
+      continue;
+    }
+    if (item.status !== 'running' || processAlive || !item.pid) continue;
+    const startedAtMs = item.startedAt ? new Date(item.startedAt).getTime() : new Date(item.createdAt).getTime();
+    const report = await latestReportAfter(startedAtMs, item.mode);
+    const updated = await updateQueueItem(item.id, {
+      status: report?.passed ? 'passed' : 'failed',
+      finishedAt: new Date().toISOString(),
+      reportId: report?.id ?? null,
+      reportPath: report?.filePath ?? null,
+      error: report
+        ? (report.passed ? null : '评测报告未通过，请查看失败用例详情。')
+        : '评测子进程已退出，但未生成可读取的评测报告。',
+    });
+    if (updated) {
+      reconciled = reconciled.map((entry) => entry.id === updated.id ? updated : entry);
+    }
+  }
+  return reconciled;
+}
+
 export async function getQuantEvalRuns(limit = 30): Promise<QuantEvalRun[]> {
   const cases = await getQuantEvalCases();
   const dbRuns = await listEvalRunsFromDatabase(limit).catch(() => []);
@@ -694,7 +791,7 @@ export async function getQuantEvalRuns(limit = 30): Promise<QuantEvalRun[]> {
 }
 
 export async function getQuantEvalQueue(): Promise<QuantEvalQueueItem[]> {
-  return readQueue();
+  return reconcileExitedEvalRuns(await readQueue());
 }
 
 export async function cancelQuantEvalRun(queueId: string): Promise<QuantEvalQueueItem> {

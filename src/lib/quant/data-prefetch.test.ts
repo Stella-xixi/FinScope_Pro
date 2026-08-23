@@ -9,6 +9,7 @@ import {
 } from '@/lib/domains/finance';
 import { getProjectLlmConfig } from '@/lib/config/llm';
 import {
+  __dataPrefetchTesting,
   buildFundamentalMetricComparison,
   hasExplicitTradingPlanIntent,
   inferHistoryLimit,
@@ -16,6 +17,24 @@ import {
 } from './data-prefetch';
 
 const temporaryProjects: string[] = [];
+
+describe('market data prefetch resilience', () => {
+  it('retries a transient series request and returns the recovered payload', async () => {
+    const fetchMock = vi.fn()
+      .mockRejectedValueOnce(new DOMException('This operation was aborted', 'AbortError'))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ symbol: '600030', bars: [{ close: 20 }] }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    await expect(__dataPrefetchTesting.fetchJson('/api/v1/quotes/history/600030', {}, {
+      retries: 1,
+      retryDelayMs: 0,
+    })).resolves.toMatchObject({ symbol: '600030' });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+});
 
 afterEach(async () => {
   vi.unstubAllGlobals();

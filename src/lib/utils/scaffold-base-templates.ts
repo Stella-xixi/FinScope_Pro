@@ -1162,12 +1162,12 @@ export default async function Home() {
 export function baseDashboardCssTemplate(): string {
   return `:root {
   color-scheme: light;
-  --bg: #f2f3f7;
-  --ink: #1a1e2b;
-  --muted: #5f6b7f;
-  --line: #d8dce6;
-  --line-light: #e9ecf2;
-  --panel: #ffffff;
+  --bg: #b9ae9c;
+  --ink: #29251f;
+  --muted: #706758;
+  --line: #c9bca7;
+  --line-light: #ddd3c4;
+  --panel: #eee7dc;
   --red: #d9363e;
   --green: #0e9d5d;
   --blue: #2b6de5;
@@ -1178,10 +1178,10 @@ export function baseDashboardCssTemplate(): string {
   --red-bg: #fef2f2;
   --green-bg: #f0fdf4;
   --blue-bg: #eef4ff;
-  --surface-1: #f7f8fb;
-  --surface-2: #fafbfd;
-  --shadow-sm: 0 1px 2px rgba(15,23,42,0.04);
-  --shadow-md: 0 4px 12px rgba(15,23,42,0.06);
+  --surface-1: #e7dfd2;
+  --surface-2: #f3ede4;
+  --shadow-sm: 0 1px 2px rgba(42,34,24,0.08);
+  --shadow-md: 0 8px 24px rgba(42,34,24,0.12);
   --red-fill: #fef0ef;
   --green-fill: #edf9f2;
   --volume-up-fill: #f2c4c0;
@@ -1230,7 +1230,7 @@ textarea {
   border: 1px solid rgba(43, 109, 229, 0.16);
   border-radius: 8px;
   background:
-    linear-gradient(135deg, rgba(255, 255, 255, 0.96), rgba(247, 250, 255, 0.98)),
+    linear-gradient(135deg, rgba(246, 240, 230, 0.98), rgba(234, 225, 211, 0.98)),
     var(--panel);
   box-shadow: var(--shadow-md);
 }
@@ -1375,7 +1375,7 @@ textarea {
   padding: 12px;
   border: 1px solid rgba(216, 220, 230, 0.9);
   border-radius: 8px;
-  background: rgba(255, 255, 255, 0.74);
+  background: rgba(242, 235, 224, 0.84);
   font-size: 14px;
 }
 
@@ -1402,7 +1402,7 @@ textarea {
   padding: 14px;
   border: 1px solid rgba(43, 109, 229, 0.12);
   border-radius: 8px;
-  background: #f8fbff;
+  background: #e8e1d6;
 }
 
 .insight-strip span {
@@ -1415,7 +1415,7 @@ textarea {
 
 .insight-strip strong {
   display: block;
-  color: #1f2937;
+  color: #302b24;
   font-size: 15px;
   line-height: 1.65;
 }
@@ -1590,7 +1590,7 @@ textarea {
   border: 1px dashed rgba(43, 109, 229, 0.28);
   border-radius: 6px;
   color: var(--muted);
-  background: #f8fbff;
+  background: #e8e1d6;
 }
 
 .chart-empty-state strong {
@@ -1741,23 +1741,23 @@ textarea {
 }
 
 .signal-list .signal-item.signal-up {
-  border-color: color-mix(in srgb, var(--red) 28%, var(--line));
-  background: var(--red-bg);
+  border-color: var(--line-light);
+  background: var(--surface-1);
 }
 
 .signal-list .signal-item.signal-down {
-  border-color: color-mix(in srgb, var(--green) 28%, var(--line));
-  background: var(--green-bg);
+  border-color: var(--line-light);
+  background: var(--surface-1);
 }
 
 .signal-list .signal-item.signal-risk {
-  border-color: color-mix(in srgb, var(--gold) 34%, var(--line));
-  background: var(--amber-bg);
+  border-color: var(--line-light);
+  background: var(--surface-1);
 }
 
 .signal-list .signal-item.signal-risk.risk-高 {
-  border-color: color-mix(in srgb, var(--red) 36%, var(--line));
-  background: var(--red-bg);
+  border-color: var(--line-light);
+  background: var(--surface-1);
 }
 
 .signal-list .signal-item .signal-label {

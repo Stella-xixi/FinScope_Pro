@@ -130,7 +130,7 @@ export function EvalPagination({
   const goToPage = (nextPage: number) => onPageChange(Math.min(pageCount, Math.max(1, nextPage)));
 
   return (
-    <div className="flex flex-col gap-3 border-t border-border/40 px-4 py-3 text-xs text-muted-foreground lg:flex-row lg:items-center lg:justify-between">
+    <div className="flex flex-col gap-3 border-t border-[#e4e8ed] bg-white px-4 py-3 text-xs text-[#667085] lg:flex-row lg:items-center lg:justify-between">
       <div className="flex flex-wrap items-center gap-3">
         <span>
           显示 {start}-{end} / 共 {totalItems} 条
@@ -142,7 +142,7 @@ export function EvalPagination({
             value: String(option),
             label: `${option} 条/页`,
           }))}
-          className="h-8 w-[112px] rounded-md text-xs"
+          className="h-9 w-[112px] rounded-md border-[#dce3eb] bg-white text-xs text-[#344054] shadow-none"
           contentClassName="min-w-[112px]"
         />
       </div>
@@ -154,7 +154,7 @@ export function EvalPagination({
           size="icon"
           onClick={() => goToPage(currentPage - 1)}
           disabled={currentPage <= 1}
-          className="h-8 w-8 text-muted-foreground"
+          className="h-9 w-9 text-[#7890aa] hover:bg-[#f2f7fc] hover:text-[#3977b5]"
           aria-label="上一页"
         >
           <ChevronLeft className="h-4 w-4" />
@@ -172,10 +172,10 @@ export function EvalPagination({
                 type="button"
                 onClick={() => goToPage(item)}
                 className={cn(
-                  'flex h-8 min-w-8 items-center justify-center rounded-md px-2 text-xs font-medium transition-colors',
+                  'flex h-9 min-w-9 items-center justify-center rounded-md px-2 text-sm font-medium transition-colors',
                   item === currentPage
-                    ? 'bg-primary text-primary-foreground shadow-sm'
-                    : 'text-foreground hover:bg-muted',
+                    ? 'bg-[#e9f3ff] text-[#2f6faa] shadow-none'
+                    : 'text-[#344054] hover:bg-[#f3f7fb] hover:text-[#2f6faa]',
                 )}
               >
                 {item}
@@ -190,7 +190,7 @@ export function EvalPagination({
           size="icon"
           onClick={() => goToPage(currentPage + 1)}
           disabled={currentPage >= pageCount}
-          className="h-8 w-8 text-muted-foreground"
+          className="h-9 w-9 text-[#7890aa] hover:bg-[#f2f7fc] hover:text-[#3977b5]"
           aria-label="下一页"
         >
           <ChevronRight className="h-4 w-4" />
@@ -211,7 +211,7 @@ export function EvalPagination({
             type="number"
             min={1}
             max={pageCount}
-            className="h-8 w-12 rounded-md border border-border/50 bg-background px-2 text-center text-xs text-foreground outline-none transition focus:ring-2 focus:ring-primary/15"
+            className="h-9 w-14 rounded-md border border-[#dce3eb] bg-white px-2 text-center text-xs text-[#344054] outline-none transition focus:border-[#8bb7df] focus:ring-2 focus:ring-[#d8ebfc]"
             aria-label="跳转页码"
           />
           <span>页</span>

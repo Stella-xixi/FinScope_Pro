@@ -3,8 +3,9 @@
 import { useReducedMotion } from 'framer-motion';
 import Image from 'next/image';
 
-import dashboardGenerationAnime from '@/assets/dashboard-generation-anime-v1.webp';
 import { MotionDiv } from '@/lib/motion';
+
+const DASHBOARD_GENERATION_LOGO = '/dashboard-generation-logo.png';
 
 export type DashboardGenerationWaitingMode = 'generating' | 'preview';
 
@@ -20,15 +21,13 @@ export type DashboardGenerationWaitingStage = (typeof WAITING_STAGES)[number];
 
 const WAITING_COPY: Record<
   DashboardGenerationWaitingMode,
-  { eyebrow: string; title: string; helper: string }
+  { title: string; helper: string }
 > = {
   generating: {
-    eyebrow: '量化研究员工作中',
     title: '正在为你生成量化看板',
     helper: '系统会持续取数、编排图表并完成自动验证，完成后自动展示。',
   },
   preview: {
-    eyebrow: '最后一步 · 准备预览',
     title: '正在准备可视化看板',
     helper: '正在启动并确认预览服务，准备好后会自动切换到结果。',
   },
@@ -64,22 +63,20 @@ export function resolveDashboardGenerationWaitingStage(
 function DashboardGenerationProgress({
   mode,
   message,
-  accentColor,
   reduceMotion,
 }: {
   mode: DashboardGenerationWaitingMode;
   message: string;
-  accentColor: string;
   reduceMotion: boolean | null;
 }) {
   const activeStage = resolveDashboardGenerationWaitingStage(mode, message);
   const progressWidth = `${(activeStage.index / (WAITING_STAGES.length - 1)) * 80}%`;
 
   return (
-    <div className="mt-5 rounded-2xl border border-white/80 bg-white/55 px-3.5 py-3 shadow-[0_12px_36px_-28px_rgba(79,70,229,0.55)] backdrop-blur-sm sm:px-5">
+    <div className="mt-7 border-t border-[#d5a85b]/20 px-1 pt-5 sm:px-5">
       <div className="mb-3 flex items-center justify-between gap-3 text-[11px] font-medium">
-        <span className="text-slate-500">生成进度</span>
-        <span className="rounded-full bg-white/80 px-2.5 py-1 font-semibold text-slate-700 shadow-sm">
+        <span className="text-[#8f887d]">生成进度</span>
+        <span className="rounded-md border border-[#d5a85b]/30 bg-[#171513]/90 px-2.5 py-1 font-semibold text-[#e8c37d] shadow-[0_0_18px_rgba(213,168,91,0.08)]">
           当前：{activeStage.label}
         </span>
       </div>
@@ -93,14 +90,14 @@ function DashboardGenerationProgress({
         aria-valuetext={`当前阶段：${activeStage.label}`}
         className="relative"
       >
-        <div className="absolute left-[10%] right-[10%] top-[7px] h-1 overflow-hidden rounded-full bg-slate-200/80">
+        <div className="absolute left-[10%] right-[10%] top-[9px] h-px overflow-hidden bg-[#4b4030]">
           <MotionDiv
             className="relative h-full overflow-hidden rounded-full"
             initial={false}
             animate={{ width: progressWidth }}
             transition={{ duration: reduceMotion ? 0 : 0.55, ease: 'easeOut' }}
             style={{
-              background: `linear-gradient(90deg, ${accentColor}, #8b8cf8 58%, #d8a4f2)`,
+              background: 'linear-gradient(90deg, #8b6330, #e7b965 58%, #fff0b8)',
             }}
           >
             {!reduceMotion && activeStage.index > 0 ? (
@@ -125,20 +122,18 @@ function DashboardGenerationProgress({
                   {active && !reduceMotion ? (
                     <MotionDiv
                       aria-hidden="true"
-                      className="absolute top-0 h-4 w-4 rounded-full"
-                      style={{ backgroundColor: accentColor }}
+                    className="absolute top-0 h-5 w-5 rounded-full bg-[#d9a955]"
                       animate={{ scale: [1, 1.75, 1], opacity: [0.28, 0, 0.28] }}
                       transition={{ duration: 1.8, repeat: Infinity, ease: 'easeOut' }}
                     />
                   ) : null}
                   <span
                     aria-hidden="true"
-                    className={`relative flex h-4 w-4 items-center justify-center rounded-full border-2 text-[9px] font-bold transition-colors ${
+                    className={`relative flex h-[18px] w-[18px] items-center justify-center rounded-full border text-[9px] font-bold transition-colors ${
                       completed || active
-                        ? 'border-white text-white shadow-[0_2px_8px_rgba(74,85,150,0.25)]'
-                        : 'border-slate-300 bg-white text-transparent'
+                        ? 'border-[#f2c977] bg-[#17130e] text-[#f4cf85] shadow-[0_0_12px_rgba(226,174,81,0.35)]'
+                        : 'border-[#5f584e] bg-[#121416] text-transparent'
                     }`}
-                    style={completed || active ? { backgroundColor: accentColor } : undefined}
                   >
                     {completed ? '✓' : ''}
                   </span>
@@ -146,10 +141,10 @@ function DashboardGenerationProgress({
                 <span
                   className={`mt-1.5 truncate text-[10px] font-medium sm:text-[11px] ${
                     active
-                      ? 'text-slate-800'
+                      ? 'text-[#f0ca81]'
                       : completed
-                        ? 'text-slate-600'
-                        : 'text-slate-400'
+                        ? 'text-[#b9aa91]'
+                        : 'text-[#6f6b65]'
                   }`}
                 >
                   {stage.label}
@@ -166,7 +161,6 @@ function DashboardGenerationProgress({
 export function DashboardGenerationWaiting({
   mode,
   message,
-  accentColor,
 }: {
   mode: DashboardGenerationWaitingMode;
   message: string;
@@ -181,81 +175,72 @@ export function DashboardGenerationWaiting({
       aria-atomic="true"
       aria-live="polite"
       data-testid={`dashboard-generation-waiting-${mode}`}
-      className="max-h-full w-full max-w-[580px] overflow-x-hidden overflow-y-auto px-4 py-5 text-center sm:px-6"
+      className="relative h-full max-h-full w-full overflow-x-hidden overflow-y-auto bg-[#27241f] px-4 py-6 text-center text-[#f4ede2] sm:px-8"
       initial={reduceMotion ? false : { opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: reduceMotion ? 0 : 0.45, ease: 'easeOut' }}
     >
-      <div className="relative mx-auto w-full max-w-[520px]">
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+        <div className="absolute inset-0 bg-[radial-gradient(circle_at_52%_32%,rgba(231,184,105,0.22),transparent_42%),linear-gradient(145deg,#312d27_0%,#27241f_54%,#211f1c_100%)]" />
+        <div className="absolute inset-0 opacity-[0.055] [background-image:linear-gradient(rgba(255,238,207,.5)_1px,transparent_1px),linear-gradient(90deg,rgba(255,238,207,.5)_1px,transparent_1px)] [background-size:28px_28px]" />
+      </div>
+
+      <div className="relative mx-auto w-full max-w-[660px]">
         <div
           aria-hidden="true"
-          className="absolute -inset-5 rounded-[36px] opacity-25 blur-2xl"
+          className="absolute inset-x-[18%] top-[18%] h-[55%] rounded-full opacity-25 blur-3xl"
           style={{
-            background: `radial-gradient(circle at 50% 60%, ${accentColor}, transparent 68%)`,
+            background: 'radial-gradient(circle, rgba(223,167,73,.8), transparent 68%)',
           }}
         />
 
         <MotionDiv
-          className="relative h-[clamp(190px,38vh,300px)] overflow-hidden rounded-[28px] border border-white/90 bg-white/70 p-2 shadow-[0_22px_70px_-34px_rgba(91,104,164,0.45)] backdrop-blur-sm"
+          className="relative h-[clamp(210px,40vh,340px)] overflow-hidden rounded-xl bg-[#373129] shadow-[0_28px_80px_-34px_rgba(230,182,98,0.48)]"
           animate={reduceMotion ? undefined : { y: [0, -4, 0] }}
           transition={{ duration: 5.5, repeat: Infinity, ease: 'easeInOut' }}
         >
-          <div className="relative h-full overflow-hidden rounded-[21px] bg-[#f8f7ff]">
+          <div className="relative h-full overflow-hidden bg-[#373129]">
             <MotionDiv
               className="absolute inset-0"
               animate={reduceMotion ? undefined : { scale: [1, 1.018, 1] }}
               transition={{ duration: 8, repeat: Infinity, ease: 'easeInOut' }}
             >
               <Image
-                src={dashboardGenerationAnime}
+                src={DASHBOARD_GENERATION_LOGO}
                 alt=""
                 fill
                 draggable={false}
                 sizes="(max-width: 640px) calc(100vw - 48px), 520px"
-                className="select-none object-cover"
+                className="select-none object-cover object-center opacity-100 saturate-[0.92] contrast-110 brightness-110"
               />
             </MotionDiv>
 
-            <div className="absolute inset-0 bg-gradient-to-t from-white/20 via-transparent to-white/10" />
+            <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(39,36,31,.18),transparent_18%,transparent_82%,rgba(39,36,31,.18)),linear-gradient(0deg,rgba(39,36,31,.2),transparent_34%)]" />
             {!reduceMotion ? (
               <MotionDiv
                 aria-hidden="true"
-                className="absolute -inset-y-12 w-24 rotate-12 bg-gradient-to-r from-transparent via-white/30 to-transparent blur-md"
+                className="absolute -inset-y-12 w-20 rotate-12 bg-gradient-to-r from-transparent via-[#ffe2a0]/25 to-transparent blur-md"
                 initial={{ x: '-180%' }}
                 animate={{ x: '720%' }}
                 transition={{ duration: 4.8, repeat: Infinity, repeatDelay: 1.4, ease: 'easeInOut' }}
               />
             ) : null}
 
-            <div className="absolute left-4 top-4 inline-flex items-center gap-2 rounded-full border border-white/80 bg-white/80 px-3 py-1.5 text-[11px] font-semibold tracking-wide text-slate-700 shadow-sm backdrop-blur-md sm:left-5 sm:top-5">
-              <span className="relative flex h-2 w-2" aria-hidden="true">
-                <span
-                  className="absolute inline-flex h-full w-full animate-ping rounded-full opacity-50 motion-reduce:animate-none"
-                  style={{ backgroundColor: accentColor }}
-                />
-                <span
-                  className="relative inline-flex h-2 w-2 rounded-full"
-                  style={{ backgroundColor: accentColor }}
-                />
-              </span>
-              {copy.eyebrow}
-            </div>
           </div>
         </MotionDiv>
       </div>
 
-      <div className="mx-auto mt-5 max-w-[520px] px-1">
-        <h3 className="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">
+      <div className="relative mx-auto mt-5 max-w-[660px] px-1">
+        <h3 className="text-xl font-bold tracking-wide text-[#f4efe6] sm:text-2xl">
           {copy.title}
         </h3>
-        <div className="mt-2 flex min-h-6 items-center justify-center gap-2 text-sm font-medium text-slate-600">
+        <div className="mt-2 flex min-h-6 items-center justify-center gap-2 text-sm font-medium text-[#aaa49a]">
           <span>{message}</span>
           <span className="inline-flex items-center gap-1" aria-hidden="true">
             {[0, 1, 2].map((index) => (
               <MotionDiv
                 key={index}
-                className="h-1.5 w-1.5 rounded-full"
-                style={{ backgroundColor: accentColor }}
+                className="h-1.5 w-1.5 rounded-full bg-[#e6b45b]"
                 animate={reduceMotion ? { opacity: 0.7 } : { opacity: [0.25, 1, 0.25], y: [0, -2, 0] }}
                 transition={{ duration: 1.2, repeat: Infinity, delay: index * 0.18 }}
               />
@@ -265,10 +250,9 @@ export function DashboardGenerationWaiting({
         <DashboardGenerationProgress
           mode={mode}
           message={message}
-          accentColor={accentColor}
           reduceMotion={reduceMotion}
         />
-        <p className="mt-3 text-xs leading-5 text-slate-500 sm:text-[13px]">
+        <p className="mt-3 text-xs leading-5 text-[#77736c] sm:text-[13px]">
           {copy.helper}
         </p>
       </div>
